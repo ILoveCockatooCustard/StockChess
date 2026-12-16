@@ -1,20 +1,27 @@
 import { useState } from 'react'
+import { COACH_FILTERS, COACH_SORTS, selectCoaches, type CoachFilter, type CoachSort } from '@shared/library'
 import { COACH_LINE_EVENTS, COACH_PERSONALITIES, COACH_SCHEMA_VERSION, coachSchema, newId, type Coach } from '@shared/schema'
 import { allCoaches, api, errorText, isBuiltin, useStore } from '../store'
 import { Avatar } from '../ui/art'
-import { AvatarPicker, Button, Choice, Field, LinesBox, percent, Select, Slider, Stage, Toggle } from '../ui/controls'
+import { AvatarPicker, Button, Choice, Field, LibraryBar, LinesBox, percent, Select, Slider, Stage, Toggle } from '../ui/controls'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 export function CoachesScreen() {
   const { savedCoaches, go, info, saveCoach, remove, ask, toast, importFile } = useStore()
+  const [view, setView] = useState({ query: '', filter: 'all' as CoachFilter, sort: 'default' as CoachSort })
+  const all = allCoaches(savedCoaches)
+  const coaches = selectCoaches(all, view, isBuiltin)
   const version = info?.version ?? 'unknown'
   const blank = (): Coach => coachSchema.parse({ schemaVersion: COACH_SCHEMA_VERSION, createdWith: version, id: newId('coach'), name: 'New Coach' })
   const exportCoach = async (c: Coach) => { try { if (await api.library.exportJson('coach', c)) toast(`${c.name} exported.`) } catch (e) { toast(errorText(e), 'error') } }
   return (
     <Stage title="Coaches" subtitle="Advice comes from a separate Stockfish and the rules of chess" actions={<><Button onClick={() => void importFile()}>Import</Button><Button kind="primary" onClick={() => go({ name: 'coach-editor', coach: blank() })}>New coach</Button></>}>
+      <LibraryBar what="coaches" query={view.query} onQuery={(query) => setView({ ...view, query })} filter={view.filter} filters={COACH_FILTERS} onFilter={(filter) => setView({ ...view, filter })}
+        sort={view.sort} sorts={COACH_SORTS} onSort={(sort) => setView({ ...view, sort })} shown={coaches.length} total={all.length} />
+      {!coaches.length && <p className="notice">No coach matches. Try another word or filter.</p>}
       <div className="library">
-        {allCoaches(savedCoaches).map((c) => {
+        {coaches.map((c) => {
           const builtin = isBuiltin(c.id); const edited = builtin && savedCoaches.some((s) => s.id === c.id)
           return (
             <article key={c.id} className="lib-card">

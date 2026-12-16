@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type PointerEvent } from 'react'
+import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { useStore } from '../store'
 import { Piece } from './pieces'
@@ -27,6 +27,8 @@ interface Props {
   fen: string
   flipped?: boolean
   lastMove?: { from: string; to: string } | null
+  /** The last move took a piece: shows a burst on its target square. */
+  captured?: boolean
   arrow?: { from: string; to: string } | null
   checkSquare?: string | null
   /** Omit for a read-only board. */
@@ -34,9 +36,11 @@ interface Props {
   onMove?: (from: string, to: string, promotion?: string) => void
 }
 
-export const Board = memo(function Board({ fen, flipped = false, lastMove, arrow, checkSquare, legal, onMove }: Props) {
+export const Board = memo(function Board({ fen, flipped = false, lastMove, captured, arrow, checkSquare, legal, onMove }: Props) {
   const pieceTheme = useStore((s) => s.settings.pieceTheme)
+  const customPieces = useStore((s) => s.settings.customPieces)
   const boardTheme = useStore((s) => s.settings.boardTheme)
+  const customBoard = useStore((s) => s.settings.customBoard)
   const ref = useRef<HTMLDivElement>(null)
   const [tracked, setTracked] = useState(() => ({ fen, pieces: track([], fen) }))
   const [selected, setSelected] = useState<string | null>(null)
@@ -94,6 +98,7 @@ export const Board = memo(function Board({ fen, flipped = false, lastMove, arrow
 
   return (
     <div className={`board board-${boardTheme} ${legal ? 'interactive' : ''}`} ref={ref} data-testid="board" data-fen={fen}
+      style={boardTheme === 'custom' ? { '--l': customBoard.light, '--d': customBoard.dark } as CSSProperties : undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)}>
       <div className="squares" />
       {lastMove && [lastMove.from, lastMove.to].map((s) => <div key={s} className="cell last" style={at(s)} />)}
@@ -105,17 +110,18 @@ export const Board = memo(function Board({ fen, flipped = false, lastMove, arrow
         return (
           <div key={p.id} className={`cell piece ${dragging ? 'dragging' : ''}`} data-square={p.sq} data-piece={p.color + p.type}
             style={dragging ? { transform: `translate(${(drag.x - 0.5) * 100}%, ${(drag.y - 0.5) * 100}%)` } : at(p.sq)}>
-            <Piece type={p.type} color={p.color} theme={pieceTheme} />
+            <Piece type={p.type} color={p.color} theme={pieceTheme} custom={customPieces} />
           </div>
         )
       })}
+      {captured && lastMove && <div key={fen} className="cell burst" style={at(lastMove.to)} aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg` } as CSSProperties} />)}</div>}
       {arrow && <Arrow from={xy(arrow.from)} to={xy(arrow.to)} />}
       <div className="files" aria-hidden="true">{[...files].map((f) => <span key={f}>{f}</span>)}</div>
       <div className="ranks" aria-hidden="true">{[...ranks].map((r) => <span key={r}>{r}</span>)}</div>
       {promo && (
         <div className="promotion" onPointerDown={(e) => e.stopPropagation()} onClick={() => setPromo(null)}>
           <div>{(['q', 'r', 'b', 'n'] as PieceSymbol[]).map((t) => (
-            <button key={t} aria-label={`Promote to ${t}`} data-testid={`promote-${t}`} onClick={(e) => { e.stopPropagation(); setPromo(null); onMove?.(promo.from, promo.to, t) }}><Piece type={t} color={turn} theme={pieceTheme} /></button>
+            <button key={t} aria-label={`Promote to ${t}`} data-testid={`promote-${t}`} onClick={(e) => { e.stopPropagation(); setPromo(null); onMove?.(promo.from, promo.to, t) }}><Piece type={t} color={turn} theme={pieceTheme} custom={customPieces} /></button>
           ))}</div>
         </div>
       )}

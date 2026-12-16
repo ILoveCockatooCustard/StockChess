@@ -1,12 +1,13 @@
 // In-match interface parts shared by the game and bot battle screens.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { Color, PieceSymbol } from 'chess.js'
 import { formatEval, winPercent } from '@shared/analysis'
-import { describeExpiry } from '@shared/rules'
-import type { Bot, Eval } from '@shared/schema'
+import { describeExpiry, type RuleActivation } from '@shared/rules'
+import type { AbilityEffect, Activation, Bot, Eval } from '@shared/schema'
 import { PIECE_VALUE } from '@shared/tactics'
 import { audio } from '../game/audio'
 import type { Match, MatchView, Notification, PlayedMove, SideConfig } from '../game/match'
+import { hush, say } from '../game/voice'
 import { useStore } from '../store'
 import { Avatar } from './art'
 import { Piece } from './pieces'
@@ -54,10 +55,11 @@ export function Clock({ ms, active }: { ms: number; active: boolean }) {
 }
 
 export function Captured({ moves, by }: { moves: PlayedMove[]; by: Color }) {
+  const theme = useStore((s) => s.settings.pieceTheme); const custom = useStore((s) => s.settings.customPieces)
   const value = (c: Color) => moves.reduce((s, m) => s + (m.color === c && m.captured ? PIECE_VALUE[m.captured] : 0), 0)
   const mine = moves.filter((m) => m.color === by && m.captured).map((m) => m.captured!).sort((a, b) => PIECE_VALUE[b] - PIECE_VALUE[a])
   const lead = value(by) - value(by === 'w' ? 'b' : 'w')
-  return <div className="captured">{mine.map((p: PieceSymbol, i) => <span key={i}><Piece type={p} color={by === 'w' ? 'b' : 'w'} /></span>)}{lead > 0 && <b>+{lead}</b>}</div>
+  return <div className="captured">{mine.map((p: PieceSymbol, i) => <span key={i}><Piece type={p} color={by === 'w' ? 'b' : 'w'} theme={theme} custom={custom} /></span>)}{lead > 0 && <b>+{lead}</b>}</div>
 }
 
 export function Fighter({ side, config, view, showClock = true, abilities }: { side: Color; config: SideConfig; view: MatchView; showClock?: boolean; abilities: boolean }) {
@@ -117,8 +119,48 @@ export function MoveList({ moves, current, onSelect, marks }: { moves: { san: st
   )
 }
 
+/** Short text for an ability's effect on strength. */
+export const activationChange = (a: Pick<Activation, 'kind' | 'unrestricted' | 'eloBefore' | 'eloAfter'>): string =>
+  a.unrestricted && a.kind === 'activated' ? 'MAX' : a.eloAfter !== a.eloBefore ? `${a.eloAfter > a.eloBefore ? '+' : ''}${a.eloAfter - a.eloBefore}` : ''
+
+const toneOf = (a: RuleActivation): 'up' | 'down' | 'same' => (a.unrestricted && !a.wasUnrestricted ? 'up' : a.eloAfter > a.eloBefore ? 'up' : a.eloAfter < a.eloBefore ? 'down' : 'same')
+
+/** Plays the sound the player chose for this ability and returns its visual effect. */
+export function announce(a: RuleActivation): { effect: AbilityEffect; colour: string } | null {
+  if (a.kind === 'expired') return null
+  const tone = toneOf(a)
+  audio.playAbility(a.sound, tone !== 'down')
+  const effect = a.effect === 'auto' ? ({ up: 'shockwave', down: 'shake', same: 'flash' } as const)[tone] : a.effect
+  return { effect, colour: a.colour || { up: '#2ed39a', down: '#e5484d', same: '#8fb8ff' }[tone] }
+}
+
+/** One-shot visual effect. Give it a new key to play it again. */
+export function EffectLayer({ effect, colour }: { effect: AbilityEffect; colour: string }) {
+  if (effect === 'none' || effect === 'auto') return null
+  return (
+    <div className={`fx fx-${effect}`} data-testid="ability-effect" data-effect={effect} style={{ '--fx': colour } as CSSProperties} aria-hidden="true">
+      {effect === 'embers' && Array.from({ length: 26 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 53) % 500}ms`, '--x': `${((i * 29) % 12) - 6}rem` } as CSSProperties} />)}
+      {effect === 'lightning' && <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M62 0L44 34L57 38L34 70L48 73L30 100" /><path d="M44 34L26 46M48 73L66 88" /></svg>}
+    </div>
+  )
+}
+
+/** Reads a bot's lines aloud when the player has switched voices on. */
+export function useVoices(match: Match, quiet = false): void {
+  useEffect(() => {
+    const off = match.onSignal((s) => {
+      const { settings } = useStore.getState()
+      if (s.type !== 'speech' || quiet || !settings.botVoices) return
+      const side = s.side === 'w' ? match.config.white : match.config.black
+      if (side.kind === 'bot') say(s.text, side.bot.voice, settings)
+    })
+    return () => { off(); hush() }
+  }, [match, quiet])
+}
+
 /** Big animated announcements, plus the full-screen awakening. */
 export function AbilityFeed({ match, muted }: { match: Match; muted?: boolean }) {
+  const [fx, setFx] = useState<{ id: number; effect: AbilityEffect; colour: string } | null>(null)
   const [notes, setNotes] = useState<Notification[]>([])
   const [awakening, setAwakening] = useState<Notification | null>(null)
   const quality = useStore((s) => s.settings.animationQuality)
@@ -130,16 +172,20 @@ export function AbilityFeed({ match, muted }: { match: Match; muted?: boolean })
       const { note } = s; const a = note.activation
       if (a.unrestricted && a.wasUnrestricted) return
       if (a.kind === 'activated' && a.cinematic === 'awakening' && quality !== 'off' && !muted) {
-        setAwakening(note); if (!muted) audio.play('awaken'); later(() => setAwakening(null), 2800)
+        setAwakening(note); audio.play('awaken'); if (a.sound !== 'auto') audio.playAbility(a.sound, true); later(() => setAwakening(null), 2800)
         return
       }
-      if (!muted) audio.play(a.unrestricted || a.eloAfter >= a.eloBefore ? 'powerUp' : 'powerDown')
+      if (!muted) {
+        const shown = announce(a)
+        if (shown && quality !== 'off') setFx({ id: note.id, ...shown })
+      }
       setNotes((n) => [...n.slice(-2), note]); later(() => setNotes((n) => n.filter((x) => x.id !== note.id)), 3200)
     })
     return () => { off(); timers.forEach(clearTimeout) }
   }, [match, muted, quality])
   return (
     <>
+      {fx && <EffectLayer key={fx.id} effect={fx.effect} colour={fx.colour} />}
       <div className="feed" role="status">
         {notes.map((n) => {
           const a = n.activation; const diff = a.eloAfter - a.eloBefore

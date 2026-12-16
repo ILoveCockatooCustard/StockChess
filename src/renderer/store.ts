@@ -1,22 +1,23 @@
 import { create } from 'zustand'
 import type { AppInfo, StockChessApi } from '@shared/api'
 import { DEFAULT_BOTS, DEFAULT_COACHES } from '@shared/defaults'
-import { DEFAULT_SETTINGS, newId, type Bot, type Coach, type Leaderboard, type MatchRecord, type Settings } from '@shared/schema'
+import { expiredMatches } from '@shared/library'
+import { DEFAULT_SETTINGS, newId, type Bot, type Coach, type Leaderboard, type MatchRecord, type Settings, type Unfinished } from '@shared/schema'
 import { audio } from './game/audio'
-import type { MatchConfig } from './game/match'
+import type { Match, MatchConfig } from './game/match'
 
 declare global { interface Window { stockchess: StockChessApi } }
 export const api = window.stockchess
 
 export type Screen =
   | { name: 'loading' } | { name: 'menu' } | { name: 'play' } | { name: 'bots' } | { name: 'coaches' } | { name: 'battle' }
-  | { name: 'history' } | { name: 'settings' } | { name: 'changelog' }
-  | { name: 'bot-editor'; bot: Bot } | { name: 'coach-editor'; coach: Coach }
-  | { name: 'game'; config: MatchConfig; evalBar: boolean; key: number }
+  | { name: 'history' } | { name: 'settings' } | { name: 'changelog' } | { name: 'credits' } | { name: 'tutorial' }
+  | { name: 'bot-editor'; bot: Bot; tab?: 'Test' } | { name: 'coach-editor'; coach: Coach }
+  | { name: 'game'; config: MatchConfig; evalBar: boolean; key: number; restore?: Unfinished }
   | { name: 'analysis'; matchId?: string }
 
 export interface Toast { id: number; text: string; tone: 'info' | 'error' }
-export interface Confirm { title: string; text: string; yes: string; danger?: boolean; run: () => void }
+export interface Confirm { title: string; text: string; yes: string; danger?: boolean; run: () => void; /** A third, safer choice. */ other?: { label: string; run: () => void } }
 
 interface State {
   screen: Screen
@@ -29,6 +30,9 @@ interface State {
   leaderboard: Leaderboard
   toasts: Toast[]
   confirm: Confirm | null
+  unfinished: Unfinished | null
+  /** The match on screen, for the debug overlay. */
+  live: Match | null
   go(screen: Screen): void
   toast(text: string, tone?: Toast['tone']): void
   ask(c: Confirm | null): void
@@ -37,6 +41,9 @@ interface State {
   saveBot(b: Bot): Promise<boolean>
   saveCoach(c: Coach): Promise<boolean>
   saveMatch(m: MatchRecord): Promise<void>
+  saveUnfinished(u: Unfinished | null): void
+  /** Deletes matches beyond the history limits. */
+  enforceHistory(): void
   remove(kind: 'bots' | 'coaches' | 'matches', id: string): Promise<void>
   saveLeaderboard(l: Leaderboard): void
   importFile(): Promise<void>
@@ -56,10 +63,11 @@ let toastId = 0
 let settingsTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useStore = create<State>((set, get) => ({
-  screen: { name: 'loading' }, info: null, settings: DEFAULT_SETTINGS, savedBots: [], savedCoaches: [], matches: [], leaderboard: {}, toasts: [], confirm: null,
+  screen: { name: 'loading' }, info: null, settings: DEFAULT_SETTINGS, savedBots: [], savedCoaches: [], matches: [], leaderboard: {}, toasts: [], confirm: null, unfinished: null, live: null,
 
   go: (screen) => {
     void api.app.setMatchActive(screen.name === 'game' || screen.name === 'battle')
+    audio.setScene(screen.name === 'game' || screen.name === 'battle' ? 'match' : 'menu')
     set({ screen })
   },
   toast: (text, tone = 'info') => {
@@ -73,9 +81,10 @@ export const useStore = create<State>((set, get) => ({
   load: async () => {
     const lib = await api.library.load()
     const info = await api.app.info()
-    set({ info, settings: lib.settings, savedBots: lib.bots, savedCoaches: lib.coaches, matches: lib.matches.sort((a, b) => b.date.localeCompare(a.date)), leaderboard: lib.leaderboard })
+    set({ info, settings: lib.settings, savedBots: lib.bots, savedCoaches: lib.coaches, matches: lib.matches.sort((a, b) => b.date.localeCompare(a.date)), leaderboard: lib.leaderboard, unfinished: lib.unfinished })
     audio.configure(lib.settings)
     info.warnings.forEach((w) => get().toast(w, 'error'))
+    get().enforceHistory()
   },
   updateSettings: (patch) => {
     const settings = { ...get().settings, ...patch }
@@ -96,6 +105,21 @@ export const useStore = create<State>((set, get) => ({
   saveMatch: async (m) => {
     set((s) => ({ matches: s.matches.some((x) => x.id === m.id) ? upsert(s.matches, m) : [m, ...s.matches] }))
     try { await api.library.saveMatch(m) } catch (e) { get().toast(`Match not saved: ${errorText(e)}`, 'error') }
+    get().enforceHistory()
+  },
+  saveUnfinished: (unfinished) => {
+    if (!unfinished && !get().unfinished) return
+    set({ unfinished })
+    const done = unfinished ? api.library.saveUnfinished(unfinished) : api.library.clearUnfinished()
+    done.catch((e) => get().toast(`Autosave failed: ${errorText(e)}`, 'error'))
+  },
+  enforceHistory: () => {
+    const { matches, settings, screen } = get()
+    const open = screen.name === 'analysis' ? screen.matchId : undefined
+    const old = new Set(expiredMatches(matches, settings).filter((id) => id !== open))
+    if (!old.size) return
+    set({ matches: matches.filter((m) => !old.has(m.id)) })
+    api.library.pruneMatches([...old]).catch((e) => get().toast(errorText(e), 'error'))
   },
   remove: async (kind, id) => {
     try {

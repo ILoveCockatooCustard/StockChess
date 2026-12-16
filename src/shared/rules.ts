@@ -3,7 +3,7 @@
 //
 // Termination: within one batch every rule may activate at most once, including
 // through "activate another ability", so rule chains cannot loop.
-import { ELO_MAX, type AbilityRule, type Action, type Bot, type Condition, type Trigger } from './schema'
+import { ELO_MAX, type AbilityRule, type Action, type Bot, type Condition, type PackedAbilities, type Trigger } from './schema'
 
 export type GameEvent =
   | { type: 'matchStart' }
@@ -77,6 +77,9 @@ export interface RuleActivation {
   /** Already unrestricted before, so a rating change makes no visible difference. */
   wasUnrestricted: boolean
   cinematic: AbilityRule['cinematic']
+  sound: AbilityRule['sound']
+  effect: AbilityRule['effect']
+  colour: string
   says: string[]
 }
 
@@ -86,6 +89,12 @@ export const initialAbilityState = (): AbilityState => ({
 
 /** Rating for records and graphs: unrestricted play sits at the top of the rated scale. */
 export const shownElo = (e: Effective): number => (e.unrestricted ? ELO_MAX : e.elo)
+
+/**
+ * Most simultaneous copies of one stacking rule. Past this the oldest copy ends, which
+ * keeps very long matches fast. 50 copies is far beyond the point where Elo is clamped.
+ */
+export const MAX_STACKS = 50
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
@@ -179,8 +188,13 @@ function test(c: Condition, ctx: RuleContext, elo: number, active: number): bool
 }
 
 export interface ProcessResult { state: AbilityState; log: RuleActivation[] }
+/** Why a triggered rule did not activate. Only collected by the ability tester. */
+export interface Skipped { ruleId: string; ruleName: string; reason: 'disabled' | 'limit' | 'cooldown' | 'active' | 'condition' }
 
-export function processEvents(bot: Bot, prev: AbilityState, events: GameEvent[], ctx: RuleContext): ProcessResult {
+export function processEvents(bot: Bot, prev: AbilityState, events: GameEvent[], ctx: RuleContext, skipped?: Skipped[]): ProcessResult {
+  const skip = (r: AbilityRule, reason: Skipped['reason']) => { skipped?.push({ ruleId: r.id, ruleName: r.name, reason }) }
+  // Clock ticks arrive ten times a second; most have nothing to do.
+  if (!events.length && !prev.effects.some((e) => e.expiry.kind === 'time' || e.expiry.kind === 'event') && !bot.abilities.some((r) => level(r.trigger, ctx) !== null)) return { state: prev, log: [] }
   let state: AbilityState = {
     ...prev,
     effects: prev.effects.map((e) => ({ ...e, expiry: { ...e.expiry } })),
@@ -215,7 +229,7 @@ export function processEvents(bot: Bot, prev: AbilityState, events: GameEvent[],
       const after = effective(bot, state)
       log.push({
         kind: 'expired', ruleId, ruleName: rules.get(ruleId)?.name ?? 'Ability',
-        eloBefore: before.elo, eloAfter: after.elo, unrestricted: after.unrestricted, wasUnrestricted: before.unrestricted, cinematic: 'none', says: []
+        eloBefore: before.elo, eloAfter: after.elo, unrestricted: after.unrestricted, wasUnrestricted: before.unrestricted, cinematic: 'none', sound: 'none', effect: 'none', colour: '', says: []
       })
     }
     state.effects = kept
@@ -223,7 +237,7 @@ export function processEvents(bot: Bot, prev: AbilityState, events: GameEvent[],
 
   // 2. Find triggered rules. Highest priority activates first.
   const triggered = bot.abilities.filter((r) => {
-    if (!r.enabled) return false
+    if (!r.enabled) { if (skipped && matches(r.trigger, events, ctx, matchedBotMoves)) skip(r, 'disabled'); return false }
     const now = level(r.trigger, ctx)
     if (now === null) return matches(r.trigger, events, ctx, matchedBotMoves)
     const was = state.levels[r.id] ?? false
@@ -237,24 +251,30 @@ export function processEvents(bot: Bot, prev: AbilityState, events: GameEvent[],
   const queue = [...triggered]
   while (queue.length) {
     const rule = queue.shift()!
-    if (visited.has(rule.id) || !rule.enabled) continue
+    if (visited.has(rule.id)) continue
+    if (!rule.enabled) { skip(rule, 'disabled'); continue }
     visited.add(rule.id)
 
     const before = effective(bot, state)
     const count = state.counts[rule.id] ?? 0
     const last = state.lastFired[rule.id]
-    if (rule.maxActivations > 0 && count >= rule.maxActivations) continue
-    if (last !== undefined && state.botMoves - last < rule.cooldown) continue
+    if (rule.maxActivations > 0 && count >= rule.maxActivations) { skip(rule, 'limit'); continue }
+    if (last !== undefined && state.botMoves - last < rule.cooldown) { skip(rule, 'cooldown'); continue }
     const activeRules = new Set(state.effects.map((e) => e.ruleId))
-    if (rule.stacking === 'ignore' && activeRules.has(rule.id)) continue
+    if (rule.stacking === 'ignore' && activeRules.has(rule.id)) { skip(rule, 'active'); continue }
     if (rule.conditions.length) {
       const check = (c: Condition) => test(c, ctx, before.elo, activeRules.size)
-      if (!(rule.conditionMode === 'AND' ? rule.conditions.every(check) : rule.conditions.some(check))) continue
+      if (!(rule.conditionMode === 'AND' ? rule.conditions.every(check) : rule.conditions.some(check))) { skip(rule, 'condition'); continue }
     }
 
     state.counts[rule.id] = count + 1
     state.lastFired[rule.id] = state.botMoves
     if (rule.stacking === 'refresh') state.effects = state.effects.filter((e) => e.ruleId !== rule.id)
+    else if (rule.stacking === 'stack') {
+      const mine = state.effects.filter((e) => e.ruleId === rule.id)
+      const perCopy = rule.actions.filter((a) => a.type !== 'say' && a.type !== 'reset' && a.type !== 'activateAbility').length
+      if (perCopy && mine.length >= MAX_STACKS * perCopy) { const oldest = new Set(mine.slice(0, perCopy)); state.effects = state.effects.filter((e) => !oldest.has(e)) }
+    }
 
     const says: string[] = []
     for (const action of rule.actions) {
@@ -272,7 +292,7 @@ export function processEvents(bot: Bot, prev: AbilityState, events: GameEvent[],
     const after = effective(bot, state)
     log.push({
       kind: 'activated', ruleId: rule.id, ruleName: rule.name, eloBefore: before.elo, eloAfter: after.elo,
-      unrestricted: after.unrestricted, wasUnrestricted: before.unrestricted, cinematic: rule.cinematic, says
+      unrestricted: after.unrestricted, wasUnrestricted: before.unrestricted, cinematic: rule.cinematic, sound: rule.sound, effect: rule.effect, colour: rule.colour, says
     })
   }
   return { state, log }
@@ -287,6 +307,19 @@ function makeExpiry(rule: AbilityRule, ctx: RuleContext): Expiry {
     case 'untilEvent': return { kind: 'event', trigger: d.trigger, levelWas: level(d.trigger, ctx) ?? false }
     case 'permanent': return { kind: 'permanent' }
   }
+}
+
+// ---------- saving ----------
+export function packState(bot: Bot, s: AbilityState): PackedAbilities {
+  const rules = new Map(bot.abilities.map((r) => [r.id, r]))
+  return {
+    ...s,
+    effects: s.effects.flatMap(({ action, ...e }) => { const i = rules.get(e.ruleId)?.actions.indexOf(action) ?? -1; return i < 0 ? [] : [{ ...e, action: i }] })
+  }
+}
+export function unpackState(bot: Bot, p: PackedAbilities): AbilityState {
+  const rules = new Map(bot.abilities.map((r) => [r.id, r]))
+  return { ...p, effects: p.effects.flatMap((e) => { const action = rules.get(e.ruleId)?.actions[e.action]; return action ? [{ ...e, action }] : [] }) }
 }
 
 /** Human-readable remaining time for the active abilities list. */

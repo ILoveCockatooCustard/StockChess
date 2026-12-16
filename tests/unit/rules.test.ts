@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_BOTS } from '@shared/defaults'
 import { effective, initialAbilityState, processEvents, type AbilityState, type GameEvent, type RuleContext } from '@shared/rules'
-import { botSchema, ruleSchema, type AbilityRule, type Bot } from '@shared/schema'
+import { BOT_SCHEMA_VERSION, botSchema, ruleSchema, type AbilityRule, type Bot } from '@shared/schema'
 
 const ctx = (o: Partial<RuleContext> = {}): RuleContext => ({
   evalCp: 0, moveNumber: 1, botTime: null, playerTime: null, materialBalance: 0, hintsUsed: 0, playerStreak: 0, nowMs: 0, ...o
 })
 const rule = (r: Record<string, unknown>): AbilityRule => ruleSchema.parse(r)
-const makeBot = (abilities: AbilityRule[], extra: Partial<Bot> = {}): Bot => botSchema.parse({ schemaVersion: 1, id: 't', name: 'T', startingElo: 1500, abilities, ...extra })
+const makeBot = (abilities: AbilityRule[], extra: Partial<Bot> = {}): Bot => botSchema.parse({ schemaVersion: BOT_SCHEMA_VERSION, id: 't', name: 'T', startingElo: 1500, abilities, ...extra })
 
 class Sim {
   state: AbilityState = initialAbilityState()

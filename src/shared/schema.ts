@@ -3,9 +3,9 @@
 import { z } from 'zod'
 
 /** Versioned independently of the application version. */
-export const BOT_SCHEMA_VERSION = 1
-export const COACH_SCHEMA_VERSION = 1
-export const SAVE_SCHEMA_VERSION = 1
+export const BOT_SCHEMA_VERSION = 2
+export const COACH_SCHEMA_VERSION = 2
+export const SAVE_SCHEMA_VERSION = 2
 
 export const ELO_MIN = 100
 export const ELO_MAX = 3190
@@ -15,6 +15,9 @@ export const NATIVE_ELO_MIN = 1320
 const text = (max: number) => z.string().max(max)
 const pct = (d: number) => z.number().min(0).max(100).default(d)
 const elo = z.number().int().min(ELO_MIN).max(ELO_MAX)
+const hexColour = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+/** ISO time of the last save; empty for built-in and older items. Set by storage. */
+const updatedAt = text(40).default('')
 export const idSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/)
 
 export const BUILTIN_AVATARS = [
@@ -22,10 +25,11 @@ export const BUILTIN_AVATARS = [
   'knight', 'queen', 'skull', 'fox', 'sage', 'star'
 ] as const
 
+const imageSchema = z.string().max(700_000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)
 /** Either "builtin:<name>" or a small raster data URL. SVG is rejected: it can carry script. */
 export const avatarSchema = z.union([
   z.enum(BUILTIN_AVATARS.map((a) => `builtin:${a}`) as [string, ...string[]]),
-  z.string().max(700_000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)
+  imageSchema
 ])
 
 export const PERSONALITIES = ['neutral', 'dramatic', 'aggressive', 'timid', 'cold', 'friendly', 'arrogant', 'mysterious'] as const
@@ -92,6 +96,12 @@ export const durationSchema = z.discriminatedUnion('type', [
 ])
 export type Duration = z.infer<typeof durationSchema>
 
+/** What an activation sounds and looks like. 'auto' follows the Elo change. */
+export const ABILITY_SOUNDS = ['auto', 'none', 'power', 'dark', 'horn', 'thunder', 'shatter', 'chime', 'roar'] as const
+export type AbilitySound = (typeof ABILITY_SOUNDS)[number]
+export const ABILITY_EFFECTS = ['auto', 'none', 'flash', 'shockwave', 'embers', 'frost', 'lightning', 'shake'] as const
+export type AbilityEffect = (typeof ABILITY_EFFECTS)[number]
+
 export const ruleSchema = z.object({
   id: idSchema,
   name: text(60).default('Ability'),
@@ -108,11 +118,24 @@ export const ruleSchema = z.object({
   stacking: z.enum(['stack', 'refresh', 'ignore']).default('stack'),
   priority: z.number().int().min(0).max(100).default(50),
   /** Optional full-screen cinematic. */
-  cinematic: z.enum(['none', 'awakening']).default('none')
+  cinematic: z.enum(['none', 'awakening']).default('none'),
+  sound: z.enum(ABILITY_SOUNDS).default('auto'),
+  effect: z.enum(ABILITY_EFFECTS).default('auto'),
+  /** Effect colour; empty follows the Elo change. */
+  colour: z.union([z.literal(''), hexColour]).default('')
 })
 export type AbilityRule = z.infer<typeof ruleSchema>
 
 // ---------- Bots ----------
+/** Offline text-to-speech. `name` is a voice on the player's own computer and may not exist elsewhere. */
+export const voiceSchema = z.object({
+  enabled: z.boolean().default(true),
+  name: text(120).default(''),
+  pitch: z.number().min(0.5).max(2).default(1),
+  rate: z.number().min(0.5).max(2).default(1)
+})
+export type BotVoice = z.infer<typeof voiceSchema>
+
 export const botSchema = z
   .object({
     schemaVersion: z.literal(BOT_SCHEMA_VERSION),
@@ -138,7 +161,9 @@ export const botSchema = z
     riskTolerance: pct(30),
     sacrifice: pct(10),
     dialogue: dialogueSchema.default({}),
-    abilities: z.array(ruleSchema).max(40).default([])
+    abilities: z.array(ruleSchema).max(40).default([]),
+    voice: voiceSchema.prefault({}),
+    updatedAt
   })
   .refine((b) => b.minElo <= b.maxElo, { message: 'Minimum Elo must not exceed maximum Elo', path: ['minElo'] })
   .refine((b) => new Set(b.abilities.map((a) => a.id)).size === b.abilities.length, {
@@ -166,24 +191,53 @@ export const coachSchema = z.object({
   warnHanging: z.boolean().default(true),
   warnMate: z.boolean().default(true),
   explainMistakes: z.boolean().default(true),
-  dialogue: z.partialRecord(z.enum(COACH_LINE_EVENTS), z.array(text(200)).max(20)).default({})
+  dialogue: z.partialRecord(z.enum(COACH_LINE_EVENTS), z.array(text(200)).max(20)).default({}),
+  updatedAt
 })
 export type Coach = z.infer<typeof coachSchema>
 
 // ---------- Settings ----------
-export const BOARD_THEMES = ['emerald', 'charcoal', 'walnut', 'ice', 'royal'] as const
-export const PIECE_THEMES = ['ivory', 'emerald', 'ember', 'geometric'] as const
+export const BOARD_THEMES = ['emerald', 'charcoal', 'walnut', 'ice', 'royal', 'custom'] as const
+export const PIECE_THEMES = ['ivory', 'emerald', 'ember', 'geometric', 'tokens', 'custom'] as const
+export const PIECE_SHAPES = ['classic', 'geometric', 'tokens'] as const
+export const PIECE_CODES = ['wk', 'wq', 'wr', 'wb', 'wn', 'wp', 'bk', 'bq', 'br', 'bb', 'bn', 'bp'] as const
+export type PieceCode = (typeof PIECE_CODES)[number]
+export const MUSIC_TRACKS = ['emerald', 'midnight', 'clockwork', 'march', 'embers', 'none'] as const
+export type MusicTrack = (typeof MUSIC_TRACKS)[number]
+export const customBoardSchema = z.object({ light: hexColour.default('#dfe9df'), dark: hexColour.default('#3f8067') })
+export const customPiecesSchema = z.object({
+  shape: z.enum(PIECE_SHAPES).default('classic'),
+  whiteFill: hexColour.default('#f4efe2'), whiteLine: hexColour.default('#3a362c'),
+  blackFill: hexColour.default('#2b2f31'), blackLine: hexColour.default('#0a0c0c'),
+  /** Player's own pictures. Pieces without one use the shape and colours above. */
+  images: z.partialRecord(z.enum(PIECE_CODES), imageSchema).default({})
+})
+export type CustomPieces = z.infer<typeof customPiecesSchema>
 export const RESOLUTIONS = ['1280x720', '1366x768', '1600x900', '1920x1080', '2560x1440'] as const
 export const settingsSchema = z.object({
   masterVolume: pct(80),
   musicVolume: pct(35),
   sfxVolume: pct(80),
+  uiVolume: pct(60),
+  abilityVolume: pct(80),
+  voiceVolume: pct(90),
+  menuMusic: z.enum(MUSIC_TRACKS).default('emerald'),
+  matchMusic: z.enum(MUSIC_TRACKS).default('midnight'),
+  botVoices: z.boolean().default(false),
+  playerName: z.string().trim().min(1).max(24).default('You'),
+  playerAvatar: avatarSchema.default('builtin:knight'),
+  tutorialDone: z.boolean().default(false),
+  /** Match history limits. 0 = unlimited. Imported and kept matches never count. */
+  keepMatches: z.number().int().min(0).max(100_000).default(1000),
+  keepBattles: z.number().int().min(0).max(100_000).default(200),
   resolution: z.enum(RESOLUTIONS).default('1280x720'),
   fullscreen: z.boolean().default(false),
   fpsLimit: z.union([z.literal(30), z.literal(60), z.literal(120), z.literal(0)]).default(60),
   animationQuality: z.enum(['off', 'low', 'high']).default('high'),
   boardTheme: z.enum(BOARD_THEMES).default('emerald'),
   pieceTheme: z.enum(PIECE_THEMES).default('ivory'),
+  customBoard: customBoardSchema.prefault({}),
+  customPieces: customPiecesSchema.prefault({}),
   engineThreads: z.number().int().min(1).max(256).default(2),
   engineHashMb: z.number().int().min(16).max(4096).default(64),
   maxThinkMs: z.number().int().min(100).max(60_000).default(5000),
@@ -239,9 +293,55 @@ export const matchSchema = z.object({
   startFen: text(100).optional(),
   moves: z.array(z.object({ san: text(12), uci: text(6), whiteElo: z.number().optional(), blackElo: z.number().optional() })).max(2000),
   activations: z.array(activationSchema).max(5000).default([]),
-  analysis: z.array(moveAnalysisSchema).max(2000).optional()
+  analysis: z.array(moveAnalysisSchema).max(2000).optional(),
+  /** Protected from the history limit. */
+  keep: z.boolean().default(false)
 })
 export type MatchRecord = z.infer<typeof matchSchema>
+
+// ---------- Unfinished match ----------
+const colourRecord = <T extends z.ZodType>(t: T) => z.object({ w: t, b: t })
+const num = z.number()
+const expirySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('moves'), left: num }), z.object({ kind: z.literal('time'), at: num }),
+  z.object({ kind: z.literal('event'), trigger: triggerSchema, levelWas: z.boolean() }), z.object({ kind: z.literal('permanent') })
+])
+/** Ability state with actions stored as [rule, index], so large texts and avatars are not repeated. */
+export const packedAbilitiesSchema = z.object({
+  effects: z.array(z.object({ uid: num, ruleId: idSchema, action: num.int().min(0), priority: num, expiry: expirySchema })).max(50_000),
+  seq: num, botMoves: num, counts: z.record(z.string(), num), lastFired: z.record(z.string(), num), levels: z.record(z.string(), z.boolean())
+})
+export type PackedAbilities = z.infer<typeof packedAbilitiesSchema>
+
+export const unfinishedSchema = z.object({
+  schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
+  createdWith: text(40),
+  savedAt: text(40),
+  evalBar: z.boolean(),
+  human: z.enum(['w', 'b']),
+  player: z.object({ name: text(40), avatar: avatarSchema }),
+  bot: botSchema,
+  coach: coachSchema.nullable(),
+  time: z.object({ baseMs: num.min(0), incMs: num.min(0), label: text(20) }).nullable(),
+  abilitiesOn: z.boolean(),
+  undo: z.enum(['off', 'limited', 'unlimited']),
+  hintsOn: z.boolean(),
+  startFen: text(100).optional(),
+  moves: z.array(z.object({ uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/), cls: z.enum(MOVE_CLASSES).optional(), cp: num.optional(), whiteElo: num.optional(), blackElo: num.optional() })).max(2000),
+  /** State before each move, for undo. */
+  snapshots: z.array(z.object({ abilities: packedAbilitiesSchema, clocks: colourRecord(num).nullable(), streak: colourRecord(num), hints: colourRecord(num), activations: num, lastEval: evalSchema.nullable() })).max(2000),
+  abilities: packedAbilitiesSchema,
+  clocks: colourRecord(num).nullable(),
+  elapsedMs: num.min(0),
+  streak: colourRecord(num),
+  hints: colourRecord(num),
+  activations: z.array(activationSchema).max(5000),
+  undosUsed: num,
+  turnStartPly: num,
+  lastEval: evalSchema.nullable(),
+  drawReadyPly: num
+})
+export type Unfinished = z.infer<typeof unfinishedSchema>
 
 export const botStatsSchema = z.object({
   name: text(40), avatar: avatarSchema,

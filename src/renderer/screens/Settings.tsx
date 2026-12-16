@@ -1,18 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { LinkTarget, UpdateState } from '@shared/api'
-import { BOARD_THEMES, PIECE_THEMES, RESOLUTIONS } from '@shared/schema'
+import { expiredMatches } from '@shared/library'
+import { BOARD_THEMES, MUSIC_TRACKS, PIECE_CODES, PIECE_SHAPES, PIECE_THEMES, RESOLUTIONS, type MusicTrack, type PieceCode, type Settings } from '@shared/schema'
+import type { Color, PieceSymbol } from 'chess.js'
+import { audio } from '../game/audio'
+import { localVoices, say } from '../game/voice'
 import { api, errorText, useStore } from '../store'
 import { LogoMark } from '../ui/art'
 import { Board } from '../ui/Board'
-import { Button, Choice, Field, percent, Select, Slider, Stage, Toggle } from '../ui/controls'
+import { AvatarPicker, Button, Choice, ColourBox, Field, percent, plural, Select, Slider, Stage, Toggle } from '../ui/controls'
+import { Piece } from '../ui/pieces'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
-const TABS = ['Audio', 'Display', 'Themes', 'Engine', 'Updates', 'About'] as const
+const TABS = ['Profile', 'Audio', 'Display', 'Themes', 'Storage', 'Engine', 'Updates', 'About'] as const
+export const MUSIC_NAMES: Record<MusicTrack, string> = { emerald: 'Emerald Hall', midnight: 'Midnight', clockwork: 'Clockwork', march: 'March of the Rooks', embers: 'Embers', none: 'No music' }
+const VOLUMES = [['masterVolume', 'Master volume', ''], ['musicVolume', 'Music volume', ''], ['sfxVolume', 'Sound effects volume', 'Moves, captures and results'], ['abilityVolume', 'Ability volume', 'Activations and awakenings'], ['uiVolume', 'Interface volume', 'Buttons and menus'], ['voiceVolume', 'Voice volume', 'Spoken bot dialogue']] as const
 
 export function SettingsScreen() {
   const { settings: s, updateSettings: set, info, go, toast } = useStore()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Audio')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Profile')
   const link = (t: LinkTarget) => void api.app.openLink(t).catch((e) => toast(errorText(e), 'error'))
+  // Leaving the screen goes back to the menu tune if the match tune was being previewed.
+  useEffect(() => () => audio.setScene('menu'), [])
   const noRepo = info && !info.repoUrl
   const engine = info?.engines.find((e) => e.id === s.engineId) ?? info?.engines[0]
   return (
@@ -20,10 +29,14 @@ export function SettingsScreen() {
       <div className="editor-side"><div className="tabs" role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div><small>v{info?.version}</small></div>
       <div className="editor-main">
         {tab === 'Audio' && <>
-          <Field label="Master volume"><Slider label="Master volume" min={0} max={100} value={s.masterVolume} format={percent} onChange={(masterVolume) => set({ masterVolume })} /></Field>
-          <Field label="Music"><Slider label="Music volume" min={0} max={100} value={s.musicVolume} format={percent} onChange={(musicVolume) => set({ musicVolume })} /></Field>
-          <Field label="Sound effects"><Slider label="Sound effects volume" min={0} max={100} value={s.sfxVolume} format={percent} onChange={(sfxVolume) => set({ sfxVolume })} /></Field>
+          {VOLUMES.map(([key, label, hint]) => <Field key={key} label={label.replace(' volume', '')} hint={hint || undefined}><Slider label={label} min={0} max={100} value={s[key]} format={percent} onChange={(v) => set({ [key]: v })} /></Field>)}
+          <Field label="Menu music"><Select label="Menu music" value={s.menuMusic} onChange={(menuMusic) => set({ menuMusic })} options={MUSIC_TRACKS.map((t) => [t, MUSIC_NAMES[t]] as const)} /></Field>
+          <Field label="Match music" hint="Listen plays it here until you leave"><div className="row"><Select label="Match music" value={s.matchMusic} onChange={(matchMusic) => set({ matchMusic })} options={MUSIC_TRACKS.map((t) => [t, MUSIC_NAMES[t]] as const)} /><Button kind="small" onClick={() => audio.setScene('match')}>Listen</Button></div></Field>
+          <Field label="Bot voices" hint={localVoices().length ? 'Offline Windows voices; choose each bot’s voice in its editor' : 'No offline voice is installed in Windows'}><div className="row"><Toggle label="Bot voices" value={s.botVoices} onChange={(botVoices) => set({ botVoices })} />
+            <Button kind="small" onClick={() => { if (!say('Good luck. You will need it.', { enabled: true, name: '', pitch: 0.8, rate: 1 }, s)) toast('No voice could be played. Check the voice volume and the Windows speech settings.', 'error') }}>Test voice</Button></div></Field>
         </>}
+        {tab === 'Profile' && <Profile />}
+        {tab === 'Storage' && <StorageTab />}
         {tab === 'Display' && <>
           <Field label="Fullscreen" hint="F11 or Alt+Enter at any time"><Toggle label="Fullscreen" value={s.fullscreen} onChange={(fullscreen) => set({ fullscreen })} /></Field>
           <Field label="Resolution" hint="Window size when not fullscreen"><Select label="Resolution" value={s.resolution} onChange={(resolution) => set({ resolution })} options={RESOLUTIONS.map((r) => [r, r.replace('x', ' × ')] as const)} /></Field>
@@ -32,7 +45,9 @@ export function SettingsScreen() {
         </>}
         {tab === 'Themes' && <div className="theme-tab"><div>
           <Field label="Board"><Choice label="Board theme" value={s.boardTheme} onChange={(boardTheme) => set({ boardTheme })} options={BOARD_THEMES.map((t) => [t, cap(t)] as const)} /></Field>
+          {s.boardTheme === 'custom' && <Field label="Board colours"><div className="row wrap"><ColourBox label="Light squares" value={s.customBoard.light} onChange={(light) => set({ customBoard: { ...s.customBoard, light } })} /><ColourBox label="Dark squares" value={s.customBoard.dark} onChange={(dark) => set({ customBoard: { ...s.customBoard, dark } })} /></div></Field>}
           <Field label="Pieces"><Choice label="Piece theme" value={s.pieceTheme} onChange={(pieceTheme) => set({ pieceTheme })} options={PIECE_THEMES.map((t) => [t, cap(t)] as const)} /></Field>
+          {s.pieceTheme === 'custom' && <CustomPieceEditor s={s} set={set} />}
         </div><div className="preview"><Board fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 1" /></div></div>}
         {tab === 'Engine' && <>
           <Field label="Engine"><Select label="Engine version" value={engine?.id ?? ''} onChange={(engineId) => set({ engineId })} options={(info?.engines ?? []).map((e) => [e.id, `${e.name} ${e.version}${e.available ? '' : ' (not installed)'}`] as const)} /></Field>
@@ -47,13 +62,75 @@ export function SettingsScreen() {
           <p>Chess engine: <b>{engine?.name} {engine?.version}</b> by the Stockfish developers, also GPL v3. The exact source code ships in the <code>engines</code> folder of this installation and is available online.</p>
           <p className="muted">Electron {info?.electron} · {info?.platform} · bot format {info?.schemas.bot}, coach format {info?.schemas.coach}, save format {info?.schemas.save}</p>
           <div className="row wrap">
-            <Button onClick={() => go({ name: 'changelog' })}>View changelog</Button><Button disabled={!!noRepo} onClick={() => link('repo')}>GitHub repository</Button><Button disabled={!!noRepo} onClick={() => link('issues')}>Report a bug</Button>
+            <Button onClick={() => go({ name: 'changelog' })}>View changelog</Button><Button onClick={() => go({ name: 'credits' })}>Credits</Button><Button onClick={() => go({ name: 'tutorial' })}>Tutorial</Button><Button disabled={!!noRepo} onClick={() => link('repo')}>GitHub repository</Button><Button disabled={!!noRepo} onClick={() => link('issues')}>Report a bug</Button>
             <Button onClick={() => link('stockfish')}>Stockfish website</Button><Button onClick={() => link('stockfish-source')}>Stockfish source</Button><Button onClick={() => link('licence')}>Licence</Button><Button onClick={() => void api.app.openDataFolder()}>Open save folder</Button>
           </div>
           {noRepo && <p className="notice">The GitHub buttons are off because this build has no repository address yet.</p>}
         </div>}
       </div>
     </Stage>
+  )
+}
+
+const PIECE_LABELS: Record<PieceSymbol, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
+
+function CustomPieceEditor({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void }) {
+  const toast = useStore((x) => x.toast)
+  const c = s.customPieces
+  const change = (p: Partial<Settings['customPieces']>) => set({ customPieces: { ...c, ...p } })
+  const pick = async (code: PieceCode) => {
+    try { const img = await api.library.pickImage(128); if (img) change({ images: { ...useStore.getState().settings.customPieces.images, [code]: img } }) } catch (e) { toast(errorText(e), 'error') }
+  }
+  return (
+    <>
+      <Field label="Shape"><Choice label="Piece shape" value={c.shape} onChange={(shape) => change({ shape })} options={PIECE_SHAPES.map((x) => [x, cap(x)] as const)} /></Field>
+      <Field label="Piece colours"><div className="row wrap">
+        <ColourBox label="White" value={c.whiteFill} onChange={(whiteFill) => change({ whiteFill })} /><ColourBox label="White outline" value={c.whiteLine} onChange={(whiteLine) => change({ whiteLine })} />
+        <ColourBox label="Black" value={c.blackFill} onChange={(blackFill) => change({ blackFill })} /><ColourBox label="Black outline" value={c.blackLine} onChange={(blackLine) => change({ blackLine })} /></div></Field>
+      <Field label="Own pictures" hint="Optional. Square PNG files with a clear background work best."><div>
+        <div className="piece-slots">{PIECE_CODES.map((code) => {
+          const color = code[0] as Color; const type = code[1] as PieceSymbol
+          return <button key={code} aria-label={`Picture for the ${color === 'w' ? 'white' : 'black'} ${PIECE_LABELS[type]}`} onClick={() => void pick(code)}><Piece type={type} color={color} theme="custom" custom={c} /></button>
+        })}</div>
+        {Object.keys(c.images).length > 0 && <Button kind="small" onClick={() => change({ images: {} })}>Remove all pictures</Button>}</div></Field>
+    </>
+  )
+}
+
+function Profile() {
+  const { settings: s, updateSettings: set, matches } = useStore()
+  const [name, setName] = useState(s.playerName)
+  const mine = matches.filter((m) => m.mode === 'play' && m.result !== '*')
+  const won = mine.filter((m) => m.result === (m.white.kind === 'human' ? '1-0' : '0-1')).length
+  const drawn = mine.filter((m) => m.result === '1/2-1/2').length
+  return (
+    <>
+      <Field label="Your name" hint="Shown in matches and in exported games"><input type="text" aria-label="Player name" maxLength={24} value={name} onChange={(e) => { setName(e.target.value); if (e.target.value.trim()) set({ playerName: e.target.value.trim() }) }} onBlur={() => setName(useStore.getState().settings.playerName)} /></Field>
+      <Field label="Your avatar"><AvatarPicker value={s.playerAvatar} onChange={(playerAvatar) => set({ playerAvatar })} /></Field>
+      <Field label="Saved matches"><span>{mine.length ? `${won} won, ${drawn} drawn, ${mine.length - won - drawn} lost` : 'None yet'}</span></Field>
+      <p className="notice">Your profile stays on this computer. Your name is only included in PGN files that you export.</p>
+    </>
+  )
+}
+
+const LIMITS = [50, 100, 200, 500, 1000, 5000, 0]
+function StorageTab() {
+  const { settings: s, updateSettings, matches, ask, enforceHistory } = useStore()
+  const change = (p: Partial<Pick<Settings, 'keepMatches' | 'keepBattles'>>) => {
+    const apply = () => { updateSettings(p); enforceHistory() }
+    const old = expiredMatches(matches, { ...s, ...p }).length
+    if (old) ask({ title: `Remove ${plural(old, 'old match', 'old matches')}?`, text: 'The oldest matches over the new limit will be deleted for good. Kept and imported matches stay.', yes: 'Remove', danger: true, run: apply })
+    else apply()
+  }
+  const options = (now: number) => [...new Set([...LIMITS, now])].sort((a, b) => (a || Infinity) - (b || Infinity)).map((n) => [String(n), n ? `Latest ${n}` : 'Unlimited'] as const)
+  const count = (mode: string) => matches.filter((m) => m.mode === mode).length
+  return (
+    <>
+      <Field label="Keep your matches" hint={`${count('play')} saved now`}><Select label="Match limit" value={String(s.keepMatches)} onChange={(v) => change({ keepMatches: Number(v) })} options={options(s.keepMatches)} /></Field>
+      <Field label="Keep bot battles" hint={`${count('battle')} saved now`}><Select label="Battle limit" value={String(s.keepBattles)} onChange={(v) => change({ keepBattles: Number(v) })} options={options(s.keepBattles)} /></Field>
+      <p className="notice">When a limit is reached, the oldest matches are deleted for good. Imported matches and matches marked Keep are never removed, and neither are bots, coaches or the leaderboard.</p>
+      <Button onClick={() => void api.app.openDataFolder()}>Open save folder</Button>
+    </>
   )
 }
 

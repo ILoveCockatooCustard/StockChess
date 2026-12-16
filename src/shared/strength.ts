@@ -69,6 +69,9 @@ export function pickError(cands: Candidate[], kind: ErrorKind, maxSeverity: numb
   return null
 }
 
+/** How many centipawns style may outweigh, set by the bot's risk tolerance. */
+export const styleTolerance = (bot: Bot): number => 12 + bot.riskTolerance * 0.6
+
 /** Style bonus in centipawns. */
 export function styleBonus(m: Move, enemyKing: ReturnType<Chess['findPiece']>[number] | undefined, eff: Effective, bot: Bot): number {
   const lean = (eff.aggressiveness - 50) / 50
@@ -132,9 +135,10 @@ export async function chooseMove(i: ChooseInput): Promise<ChosenMove | null> {
     let cands = real
     if (styled) {
       // Losses stay real for the severity limit; style only shifts the weighting.
+      const tolerance = styleTolerance(bot)
       cands = real.map((c) => {
         const m = byUci.get(c.uci)
-        return c.loss <= severity && m ? { ...c, loss: Math.max(0, c.loss - styleBonus(m, enemyKing, eff, bot)) } : c
+        return c.loss <= severity && m ? { ...c, loss: Math.max(0, c.loss - Math.max(-tolerance, Math.min(tolerance, styleBonus(m, enemyKing, eff, bot)))) } : c
       })
     }
     const pick = pickSimulated(cands, eff.elo, severity, rng)
@@ -152,7 +156,7 @@ export async function chooseMove(i: ChooseInput): Promise<ChosenMove | null> {
     const baseMove = byUci.get(native.best)
     if (base && baseMove) {
       // Compare only with moves of similar strength, so style does not change the rating much.
-      const tolerance = 12 + bot.riskTolerance * 0.6
+      const tolerance = styleTolerance(bot)
       let best = { uci: base.uci, value: styleBonus(baseMove, enemyKing, eff, bot) }
       for (const c of cands) {
         const m = byUci.get(c.uci)

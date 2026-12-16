@@ -51,6 +51,10 @@ export function Select<T extends string>({ value, options, onChange, label }: { 
   return <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
 }
 
+export function ColourBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return <label className="colour"><input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} /><span>{label}</span></label>
+}
+
 export function NumberBox({ value, onChange, min, max, label }: { value: number; onChange: (v: number) => void; min: number; max: number; label: string }) {
   return <input type="number" className="number" aria-label={label} value={value} min={min} max={max}
     onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, Math.round(v)))) }} />
@@ -59,6 +63,20 @@ export function NumberBox({ value, onChange, min, max, label }: { value: number;
 /** One line of dialogue per row of text. */
 export function LinesBox({ value, onChange, label, placeholder }: { value: string[]; onChange: (v: string[]) => void; label: string; placeholder?: string }) {
   return <textarea aria-label={label} rows={2} placeholder={placeholder} value={value.join('\n')} onChange={(e) => onChange(e.target.value.split('\n').slice(0, 20).map((l) => l.slice(0, 200)))} />
+}
+
+/** Search box with a filter and a sort order, shared by the library screens. */
+export function LibraryBar<F extends string, S extends string>({ what, query, onQuery, filter, filters, onFilter, sort, sorts, onSort, shown, total }: {
+  what: string; query: string; onQuery: (q: string) => void; filter: F; filters: readonly (readonly [F, string])[]; onFilter: (f: F) => void
+  sort: S; sorts: readonly (readonly [S, string])[]; onSort: (s: S) => void; shown: number; total: number
+}) {
+  return (
+    <div className="library-bar">
+      <input type="search" aria-label={`Search ${what}`} placeholder={`Search ${what}`} value={query} onChange={(e) => onQuery(e.target.value)} />
+      <Select label="Filter" value={filter} options={filters} onChange={onFilter} /><Select label="Sort" value={sort} options={sorts} onChange={onSort} />
+      <small role="status">{shown === total ? `${total} ${what}` : `${shown} of ${total} ${what}`}</small>
+    </div>
+  )
 }
 
 /** Shared frame for every screen except the menu and the game. */
@@ -101,7 +119,7 @@ export function Overlays() {
       {confirm && (
         <Modal onClose={() => ask(null)}>
           <h2>{confirm.title}</h2><p>{confirm.text}</p>
-          <div className="row end"><Button onClick={() => ask(null)} sfx="back">Cancel</Button><Button kind={confirm.danger ? 'danger' : 'primary'} testId="confirm-yes" onClick={() => { ask(null); confirm.run() }}>{confirm.yes}</Button></div>
+          <div className="row end"><Button onClick={() => ask(null)} sfx="back">Cancel</Button>{confirm.other && <Button kind="primary" testId="confirm-other" onClick={() => { const { run } = confirm.other!; ask(null); run() }}>{confirm.other.label}</Button>}<Button kind={confirm.danger ? 'danger' : 'primary'} testId="confirm-yes" onClick={() => { ask(null); confirm.run() }}>{confirm.yes}</Button></div>
         </Modal>
       )}
     </>

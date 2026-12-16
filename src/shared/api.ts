@@ -1,6 +1,6 @@
 // The complete contract between the sandboxed renderer and the main process.
-import type { EngineApi, EngineInfo } from './engine-types'
-import type { Bot, Coach, Leaderboard, MatchRecord, Settings } from './schema'
+import type { EngineApi, EngineInfo, EngineStat } from './engine-types'
+import type { Bot, Coach, Leaderboard, MatchRecord, Settings, Unfinished } from './schema'
 
 export interface AppInfo {
   version: string
@@ -16,7 +16,18 @@ export interface AppInfo {
   dataPath: string
 }
 
-export interface Library { bots: Bot[]; coaches: Coach[]; matches: MatchRecord[]; settings: Settings; leaderboard: Leaderboard }
+export interface Library { bots: Bot[]; coaches: Coach[]; matches: MatchRecord[]; settings: Settings; leaderboard: Leaderboard; unfinished: Unfinished | null }
+
+export interface DebugInfo {
+  /** StockChess itself without the engines, as a share of the whole computer. */
+  appCpu: number
+  appMemoryMb: number
+  /** Everything running on the computer, engines included. */
+  systemCpu: number
+  freeMemoryMb: number
+  engineBuild: string | null
+  engines: EngineStat[]
+}
 
 export type UpdateState =
   | { status: 'idle' | 'checking' | 'current' | 'offline' }
@@ -36,6 +47,7 @@ export interface StockChessApi {
     openLink(target: LinkTarget): Promise<void>
     openDataFolder(): Promise<void>
     reportError(message: string): Promise<void>
+    debug(): Promise<DebugInfo>
     setMatchActive(active: boolean): Promise<void>
     /** The computer is about to sleep. */
     onSuspend(fn: () => void): () => void
@@ -47,6 +59,10 @@ export interface StockChessApi {
     saveCoach(c: Coach): Promise<Coach>
     saveMatch(m: MatchRecord): Promise<MatchRecord>
     remove(collection: 'bots' | 'coaches' | 'matches', id: string): Promise<void>
+    /** Permanently deletes matches over the history limit. */
+    pruneMatches(ids: string[]): Promise<void>
+    saveUnfinished(u: Unfinished): Promise<void>
+    clearUnfinished(): Promise<void>
     saveSettings(s: Settings): Promise<Settings>
     saveLeaderboard(l: Leaderboard): Promise<void>
     /** Resolves to false when the player cancels the dialog. */
@@ -54,7 +70,8 @@ export interface StockChessApi {
     importJson(): Promise<Imported | null>
     exportPgn(name: string, pgn: string): Promise<boolean>
     importPgn(): Promise<string | null>
-    pickImage(): Promise<string | null>
+    /** A square PNG data URL of at most `size` pixels. */
+    pickImage(size?: 128 | 256): Promise<string | null>
     /** Settings changed outside the settings screen (for example F11). */
     onSettings(fn: (s: Settings) => void): () => void
   }

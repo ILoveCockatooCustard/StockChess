@@ -3,7 +3,7 @@
 import type { ZodType } from 'zod'
 import {
   BOT_SCHEMA_VERSION, COACH_SCHEMA_VERSION, SAVE_SCHEMA_VERSION,
-  botSchema, coachSchema, matchSchema, newId, type Bot, type Coach, type MatchRecord
+  botSchema, coachSchema, matchSchema, newId, unfinishedSchema, type Bot, type Coach, type MatchRecord, type Unfinished
 } from './schema'
 
 type Doc = Record<string, unknown>
@@ -15,12 +15,19 @@ const rename = (doc: Doc, from: string, to: string): Doc => {
   return { ...rest, [to]: value }
 }
 
-/** v0 = hand-written or pre-release files without a schemaVersion. */
+const stamp = (schemaVersion: number): Migration => (d) => ({ ...d, schemaVersion })
+
+/**
+ * v0 = hand-written or pre-release files without a schemaVersion.
+ * v2 adds voices, ability sounds and effects, edit dates and kept matches. All are
+ * optional, so v1 files only need the new number; the schema fills in the defaults.
+ */
 const botMigrations: Record<number, Migration> = {
-  0: (d) => ({ ...rename(rename(d, 'elo', 'startingElo'), 'rules', 'abilities'), schemaVersion: 1 })
+  0: (d) => ({ ...rename(rename(d, 'elo', 'startingElo'), 'rules', 'abilities'), schemaVersion: 1 }),
+  1: stamp(2)
 }
-const coachMigrations: Record<number, Migration> = { 0: (d) => ({ ...d, schemaVersion: 1 }) }
-const matchMigrations: Record<number, Migration> = { 0: (d) => ({ ...d, schemaVersion: 1 }) }
+const coachMigrations: Record<number, Migration> = { 0: stamp(1), 1: stamp(2) }
+const matchMigrations: Record<number, Migration> = { 0: stamp(1), 1: stamp(2) }
 
 export type ParseResult<T> =
   | { ok: true; value: T; migratedFrom?: number }
@@ -60,3 +67,16 @@ export const parseCoach = (raw: unknown): ParseResult<Coach> =>
   parseVersioned(raw, COACH_SCHEMA_VERSION, coachMigrations, coachSchema as ZodType<Coach>, 'coach')
 export const parseMatch = (raw: unknown): ParseResult<MatchRecord> =>
   parseVersioned(raw, SAVE_SCHEMA_VERSION, matchMigrations, matchSchema as ZodType<MatchRecord>, 'match')
+
+/** The bot and coach inside have their own format versions, so they are upgraded first. */
+export function parseUnfinished(raw: unknown): ParseResult<Unfinished> {
+  if (typeof raw === 'object' && raw !== null && 'bot' in raw) {
+    const doc = raw as Doc
+    const bot = parseBot(doc.bot)
+    if (!bot.ok) return bot
+    const coach = doc.coach ? parseCoach(doc.coach) : null
+    if (coach && !coach.ok) return coach
+    raw = { ...doc, id: 'unfinished', bot: bot.value, coach: coach?.value ?? null }
+  }
+  return parseVersioned(raw, SAVE_SCHEMA_VERSION, {}, unfinishedSchema as ZodType<Unfinished>, 'unfinished match')
+}

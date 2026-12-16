@@ -10,19 +10,22 @@ import { GameScreen } from './screens/Game'
 import { HistoryScreen } from './screens/History'
 import { LoadingScreen, MenuScreen } from './screens/Menu'
 import { PlayScreen } from './screens/Play'
+import { CreditsScreen } from './screens/Credits'
 import { ChangelogScreen, SettingsScreen } from './screens/Settings'
+import { TutorialScreen } from './screens/Tutorial'
 import { api, useStore, type Screen } from './store'
 import { Backdrop } from './ui/Backdrop'
 import { Button, Overlays } from './ui/controls'
+import { DebugOverlay } from './ui/Debug'
 
 function View({ screen }: { screen: Screen }) {
   switch (screen.name) {
     case 'loading': return <LoadingScreen />
     case 'menu': return <MenuScreen />
     case 'play': return <PlayScreen />
-    case 'game': return <GameScreen key={screen.key} config={screen.config} evalBar={screen.evalBar} />
+    case 'game': return <GameScreen key={screen.key} config={screen.config} evalBar={screen.evalBar} restore={screen.restore} />
     case 'bots': return <BotsScreen />
-    case 'bot-editor': return <BotEditor key={screen.bot.id} initial={screen.bot} />
+    case 'bot-editor': return <BotEditor key={screen.bot.id} initial={screen.bot} tab={screen.tab} />
     case 'coaches': return <CoachesScreen />
     case 'coach-editor': return <CoachEditor key={screen.coach.id} initial={screen.coach} />
     case 'battle': return <BattleScreen />
@@ -30,6 +33,8 @@ function View({ screen }: { screen: Screen }) {
     case 'history': return <HistoryScreen />
     case 'settings': return <SettingsScreen />
     case 'changelog': return <ChangelogScreen />
+    case 'credits': return <CreditsScreen />
+    case 'tutorial': return <TutorialScreen />
   }
 }
 
@@ -51,7 +56,9 @@ function App() {
     <div className={`app quality-${quality}`}>
       <Backdrop intense={screen.name === 'menu' || screen.name === 'loading'} />
       <main key={screen.name === 'analysis' ? `analysis-${screen.matchId}` : screen.name} className="screen"><View screen={screen} /></main>
+      {quality !== 'off' && <div key={`wipe-${screen.name}`} className="wipe" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 14}ms` }} />)}</div>}
       <Overlays />
+      <DebugOverlay />
     </div>
   )
 }

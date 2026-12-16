@@ -7,10 +7,11 @@
 import { Chess, type Color, type Move, type PieceSymbol } from 'chess.js'
 import { toCp, winLoss, classify } from '@shared/analysis'
 import { coachBeforeMove, coachFarewell, coachGreeting, coachOnMove, type CoachMessage } from '@shared/coach'
-import { botLine } from '@shared/dialogue'
+import { botLine, drawLine } from '@shared/dialogue'
+import { acceptsDraw, cannotWin, DRAW_MIN_MOVE, wantsDraw } from '@shared/draw'
 import type { EngineApi, SearchResult } from '@shared/engine-types'
-import { effective, initialAbilityState, processEvents, shownElo, type AbilityState, type Effective, type GameEvent, type RuleActivation, type RuleContext } from '@shared/rules'
-import { ELO_MAX, SAVE_SCHEMA_VERSION, newId, type Activation, type Bot, type Coach, type DialogueEvent, type Eval, type MatchRecord, type MoveClass } from '@shared/schema'
+import { effective, initialAbilityState, packState, processEvents, shownElo, unpackState, type AbilityState, type Effective, type GameEvent, type RuleActivation, type RuleContext } from '@shared/rules'
+import { ELO_MAX, NATIVE_ELO_MIN, SAVE_SCHEMA_VERSION, newId, type Activation, type Bot, type Coach, type DialogueEvent, type Eval, type MatchRecord, type MoveClass, type Unfinished } from '@shared/schema'
 import { allocateTime, chooseMove } from '@shared/strength'
 import { material, other } from '@shared/tactics'
 
@@ -35,7 +36,7 @@ export interface MatchConfig {
   startFen?: string
 }
 
-export interface PlayedMove { san: string; uci: string; from: string; to: string; color: Color; captured?: PieceSymbol; cls?: MoveClass; fen: string; whiteElo?: number; blackElo?: number }
+export interface PlayedMove { san: string; uci: string; from: string; to: string; color: Color; captured?: PieceSymbol; cls?: MoveClass; /** Evaluation after the move, White's view. */ cp?: number; fen: string; whiteElo?: number; blackElo?: number }
 export interface Notification { id: number; side: Color; name: string; avatar: string; activation: RuleActivation }
 export interface MatchResult { result: '1-0' | '0-1' | '1/2-1/2'; winner: Color | null; reason: string }
 
@@ -60,9 +61,15 @@ export interface MatchView {
   result: MatchResult | null
   activations: Activation[]
   inCheck: boolean
+  /** An offer by the bot that the player may accept until they move. */
+  drawOffered: boolean
+  /** Own moves until the player may offer a draw; null while an offer is being considered. */
+  drawWait: number | null
+  /** Current bot search, for the debug overlay. */
+  thinkingMs: number
 }
 
-export type MatchSignal = { type: 'notification'; note: Notification } | { type: 'move'; move: PlayedMove; check: boolean } | { type: 'over'; result: MatchResult } | { type: 'hint' }
+export type MatchSignal = { type: 'notification'; note: Notification } | { type: 'move'; move: PlayedMove; check: boolean } | { type: 'over'; result: MatchResult } | { type: 'hint' } | { type: 'speech'; side: Color; text: string }
 
 interface PositionInfo { eval: Eval; pv: string[] }
 interface Snapshot {
@@ -75,6 +82,8 @@ interface Snapshot {
 }
 
 const UNDO_LIMIT = 3
+/** Half-moves between draw offers, for both sides. */
+const DRAW_COOLDOWN = 10
 const COLORS: Color[] = ['w', 'b']
 
 export class Match {
@@ -106,6 +115,12 @@ export class Match {
   private seq = 0
   /** Ply whose turn-start rules already ran; prevents repeats after pause or retry. */
   private turnStartPly = -1
+  private thinkingSince: number | null = null
+  private drawOffered = false
+  private drawPending = false
+  /** First ply at which the next draw offer is allowed. */
+  private drawReadyPly = 0
+  private readonly restored: boolean
   /** Evaluation follow-ups run strictly in order. */
   private pipeline: Promise<void> = Promise.resolve()
   private viewListeners = new Set<() => void>()
@@ -114,13 +129,15 @@ export class Match {
   private readonly now: () => number
   private readonly rng: () => number
 
-  constructor(config: MatchConfig, private readonly engine: EngineApi, opts: { now?: () => number; rng?: () => number } = {}) {
+  constructor(config: MatchConfig, private readonly engine: EngineApi, opts: { now?: () => number; rng?: () => number; restore?: Unfinished } = {}) {
     this.config = config
     this.now = opts.now ?? (() => performance.now())
     this.rng = opts.rng ?? Math.random
     this.chess = new Chess(config.startFen)
     this.startFen = this.chess.fen()
     this.clocks = config.time ? { w: config.time.baseMs, b: config.time.baseMs } : null
+    this.restored = !!opts.restore
+    if (opts.restore) this.restore(opts.restore)
     this.view = this.buildView()
   }
 
@@ -155,14 +172,18 @@ export class Match {
       elapsedMs: this.elapsedMs(), speech: this.speech, coach: this.coachMsg, hint: this.hint,
       hintsUsed: human ? this.hints[human] : 0, undosLeft,
       canUndo: !!human && undosLeft > 0 && this.status === 'playing' && this.moves.some((m) => m.color === human),
-      result: this.result, activations: this.activations, inCheck: this.chess.inCheck()
+      result: this.result, activations: this.activations, inCheck: this.chess.inCheck(), drawOffered: this.drawOffered,
+      drawWait: this.drawPending ? null : Math.max(0, DRAW_MIN_MOVE - this.chess.moveNumber(), Math.ceil((this.drawReadyPly - this.moves.length) / 2)),
+      thinkingMs: this.thinking && this.thinkingSince !== null ? this.now() - this.thinkingSince : 0
     }
   }
 
   // ---------- lifecycle ----------
   start(): void {
-    this.elapsedSince = this.now()
     this.timer = setInterval(this.tick, 100)
+    // A restored match waits, paused, until the player resumes it.
+    if (this.restored) { this.emit(); return }
+    this.elapsedSince = this.now()
     for (const c of COLORS) { this.fire(c, [{ type: 'matchStart' }]); this.speak(c, 'greeting') }
     if (this.config.coach) this.say(coachGreeting(this.config.coach, this.rng))
     this.emit()
@@ -188,6 +209,7 @@ export class Match {
     this.gen++
     this.thinking = null
     this.hint = null
+    this.drawPending = false
     this.positions.clear()
     this.pipeline = Promise.resolve()
     this.stopEngines()
@@ -199,9 +221,8 @@ export class Match {
     if (this.clocks && this.clockSince !== null) {
       const c = this.chess.turn()
       if (this.remaining(c)! <= 0) {
-        // A bare king cannot win on time.
-        const bare = material(this.chess, other(c)) === 0
-        return this.finish(bare ? null : other(c), bare ? 'Timeout vs insufficient material' : 'Time out')
+        const drawn = cannotWin(this.chess, other(c))
+        return this.finish(drawn ? null : other(c), drawn ? 'Timeout vs insufficient material' : 'Time out')
       }
     }
     for (const c of COLORS) if (this.bot(c)) this.fire(c, [])
@@ -241,6 +262,7 @@ export class Match {
     if (this.clocks && this.config.time) this.clocks[mover] += this.config.time.incMs
     this.hint = null
     this.thinking = null
+    this.drawOffered = false
 
     for (const c of COLORS) {
       if (!this.bot(c)) continue
@@ -265,6 +287,7 @@ export class Match {
     const ply = this.moves.length
     this.queueReview(ply, m, before, this.position())
     if (this.checkEnd()) return
+    this.maybeOfferDraw(mover)
     this.emit()
     this.nextTurn()
   }
@@ -295,6 +318,7 @@ export class Match {
     const gen = this.gen
     const bot = this.bot(c)!
     this.thinking = c
+    this.thinkingSince = this.now()
     this.emit()
     // Let quality-based abilities settle first. Clocks are stopped meanwhile.
     await this.pipeline
@@ -307,15 +331,17 @@ export class Match {
     this.emit()
     const speed = this.config.speed ?? 1
     const eff = this.eff(c)!
-    const started = this.now()
+    const started = this.thinkingSince = this.now()
+    const movetime = allocateTime(eff.thinkTimeMs / speed, this.config.maxThinkMs, this.remaining(c), this.config.time?.incMs ?? 0)
     try {
       const chosen = await chooseMove({
         engine: this.engine, role: this.role(c), bot, eff, startFen: this.startFen,
         moves: this.moves.map((m) => m.uci), history: this.moves.map((m) => m.san), chess: new Chess(this.chess.fen()),
-        movetime: allocateTime(eff.thinkTimeMs / speed, this.config.maxThinkMs, this.remaining(c), this.config.time?.incMs ?? 0),
-        rng: this.rng
+        movetime, rng: this.rng
       })
-      const minDelay = (this.config.mode === 'play' ? 450 : 350) / speed
+      // Simulated ratings use a fixed search depth, so there thinking time sets the pace only.
+      const paced = !eff.unrestricted && eff.elo < NATIVE_ELO_MIN && chosen?.source !== 'book' ? movetime : 0
+      const minDelay = Math.max((this.config.mode === 'play' ? 450 : 350) / speed, paced)
       const wait = minDelay - (this.now() - started)
       if (wait > 15 && (this.remaining(c) ?? Infinity) > 5000) await new Promise((r) => setTimeout(r, wait))
       if (gen !== this.gen || this.status !== 'playing') return
@@ -340,7 +366,7 @@ export class Match {
     this.invalidate()
     this.status = 'playing'
     this.error = undefined
-    this.requeueLastReview()
+    this.requeueReviews()
     this.emit()
     this.nextTurn()
   }
@@ -379,10 +405,13 @@ export class Match {
     this.pipeline = this.pipeline.then(() => this.review(gen, ply, m.color, m, before, after))
   }
 
-  /** A pause or engine failure may have cut off the review of the last move. */
-  private requeueLastReview(): void {
-    const last = this.chess.history({ verbose: true }).at(-1)
-    if (last && !this.moves.at(-1)?.cls) this.queueReview(this.moves.length, last, this.position(new Chess(last.before)), this.position())
+  /** A pause or engine failure may have cut off the review of the latest moves. */
+  private requeueReviews(): void {
+    const history = this.chess.history({ verbose: true })
+    let from = this.moves.length
+    while (from > 0 && !this.moves[from - 1].cls && this.moves.length - from < 4) from--
+    for (let i = from; i < history.length; i++)
+      this.queueReview(i + 1, history[i], this.position(new Chess(history[i].before)), this.position(new Chess(history[i].after)))
   }
 
   private async review(gen: number, ply: number, mover: Color, m: Move, beforeP: Promise<PositionInfo | null>, afterP: Promise<PositionInfo | null>): Promise<void> {
@@ -390,7 +419,7 @@ export class Match {
     if (gen !== this.gen || !before || !after) return
     const loss = before.pv[0] === m.lan ? 0 : winLoss(before.eval, after.eval, mover)
     const cls = classify(loss, before.pv[0] === m.lan)
-    if (this.moves[ply - 1]) this.moves[ply - 1] = { ...this.moves[ply - 1], cls }
+    if (this.moves[ply - 1]) this.moves[ply - 1] = { ...this.moves[ply - 1], cls, cp: toCp(after.eval) }
     const delta = toCp(after.eval) - toCp(before.eval)
     this.lastEval = after.eval
     this.streak[mover] = cls === 'best' || cls === 'excellent' || cls === 'good' ? this.streak[mover] + 1 : 0
@@ -457,18 +486,22 @@ export class Match {
         eloBefore: a.eloBefore, eloAfter: a.eloAfter, unrestricted: a.unrestricted, kind: a.kind
       }]
       this.signal({ type: 'notification', note: { id: ++this.seq, side: c, name: bot.name, avatar: effective(bot, state).avatar, activation: a } })
-      if (a.says.length) { this.speech = { ...this.speech, [c]: { id: ++this.seq, text: a.says.join(' ') } }; spoke = true }
+      if (a.says.length) { this.utter(c, a.says.join(' ')); spoke = true }
     }
     return spoke
   }
 
   // ---------- dialogue ----------
+  private utter(c: Color, text: string): void {
+    this.speech = { ...this.speech, [c]: { id: ++this.seq, text } }
+    this.signal({ type: 'speech', side: c, text })
+  }
   private speak(c: Color, event: DialogueEvent): void {
     const bot = this.bot(c)
     const eff = this.eff(c)
     if (!bot || !eff) return
     const text = botLine(bot, eff.personality, event, this.rng)
-    if (text) this.speech = { ...this.speech, [c]: { id: ++this.seq, text } }
+    if (text) this.utter(c, text)
   }
   private speakAbout(c: Color, mover: Color, m: Move): void {
     if (this.chess.isGameOver()) return
@@ -513,11 +546,51 @@ export class Match {
     }
     this.undosUsed++
     this.turnStartPly = -1
+    this.drawOffered = false
     this.coachMsg = null
     void this.evaluate()
     this.emit()
     this.nextTurn()
     return true
+  }
+
+  // ---------- draws ----------
+  /** The bot decides from a real evaluation of the position. */
+  async offerDraw(): Promise<void> {
+    const human = this.human()
+    if (!human || this.status !== 'playing' || this.view.drawWait !== 0) return
+    const bot = other(human)
+    const gen = this.gen
+    this.drawPending = true
+    this.emit()
+    const p = await this.position()
+    if (gen !== this.gen || this.status !== 'playing') return
+    this.drawPending = false
+    const eff = this.eff(bot)!
+    const accepted = p !== null && acceptsDraw(toCp(p.eval) * (bot === 'w' ? 1 : -1), this.chess.moveNumber(), eff.aggressiveness)
+    if (accepted) { this.finish(null, 'Draw by agreement'); this.utter(bot, drawLine(eff.personality, 'accept')); this.emit(); return }
+    this.drawReadyPly = this.moves.length + DRAW_COOLDOWN
+    this.utter(bot, drawLine(eff.personality, 'decline'))
+    this.emit()
+  }
+
+  answerDraw(accept: boolean): void {
+    if (!this.drawOffered || this.status !== 'playing') return
+    this.drawOffered = false
+    if (accept) this.finish(null, 'Draw by agreement')
+    else this.emit()
+  }
+
+  /** A bot may offer together with its own move, in games against a person. */
+  private maybeOfferDraw(mover: Color): void {
+    const eff = this.eff(mover)
+    if (!eff || eff.unrestricted || !this.human() || this.moves.length < this.drawReadyPly) return
+    // The newest move has not been evaluated yet.
+    const recent = this.moves.slice(-9, -1).map((m) => (m.cp === undefined ? undefined : m.cp * (mover === 'w' ? 1 : -1)))
+    if (!wantsDraw(recent, this.chess.moveNumber(), eff.aggressiveness, eff.personality)) return
+    this.drawOffered = true
+    this.drawReadyPly = this.moves.length + DRAW_COOLDOWN * 3
+    this.utter(mover, drawLine(eff.personality, 'offer'))
   }
 
   resign(): void {
@@ -539,7 +612,7 @@ export class Match {
     if (this.status !== 'paused') return
     this.status = 'playing'
     this.elapsedSince = this.now()
-    this.requeueLastReview()
+    this.requeueReviews()
     this.emit()
     void this.evaluate()
     this.nextTurn()
@@ -555,6 +628,7 @@ export class Match {
     this.status = 'over'
     this.thinking = null
     this.hint = null
+    this.drawOffered = false
     this.engine.stop('white'); this.engine.stop('black')
     if (this.timer) clearInterval(this.timer)
     this.timer = null
@@ -569,6 +643,50 @@ export class Match {
     this.signal({ type: 'over', result: this.result })
   }
 
+  // ---------- saving an unfinished match ----------
+  /** Everything needed to continue later, or null when there is nothing to continue. */
+  serialise(evalBar: boolean): Unfinished | null {
+    const human = this.human()
+    const c = human && other(human)
+    const bot = c && this.bot(c)
+    const player = human && this.side(human)
+    if (!human || !c || !bot || player?.kind !== 'human' || !this.moves.length || this.status === 'over') return null
+    return {
+      schemaVersion: SAVE_SCHEMA_VERSION, createdWith: this.config.appVersion, savedAt: new Date().toISOString(), evalBar, human,
+      player: { name: player.name, avatar: player.avatar }, bot, coach: this.config.coach ?? null, time: this.config.time,
+      abilitiesOn: this.config.abilities, undo: this.config.undo, hintsOn: this.config.hints, ...(this.config.startFen ? { startFen: this.config.startFen } : {}),
+      moves: this.moves.map((m) => ({ uci: m.uci, cls: m.cls, cp: m.cp, whiteElo: m.whiteElo, blackElo: m.blackElo })),
+      snapshots: this.snapshots.map((s) => ({ ...s, abilities: packState(bot, s.abilities[c]) })),
+      abilities: packState(bot, this.abilities[c]), clocks: this.clocks ? { w: this.remaining('w')!, b: this.remaining('b')! } : null,
+      elapsedMs: this.elapsedMs(), streak: this.streak, hints: this.hints, activations: this.activations, undosUsed: this.undosUsed,
+      turnStartPly: this.turnStartPly, lastEval: this.lastEval, drawReadyPly: this.drawReadyPly
+    }
+  }
+
+  private restore(u: Unfinished): void {
+    if (u.snapshots.length !== u.moves.length) throw new Error('The saved match is incomplete.')
+    const c = other(u.human)
+    const bot = this.bot(c)!
+    const both = (p: Unfinished['abilities']): Record<Color, AbilityState> => ({ w: initialAbilityState(), b: initialAbilityState(), [c]: unpackState(bot, p) })
+    for (const s of u.moves) {
+      const m = this.chess.move({ from: s.uci.slice(0, 2), to: s.uci.slice(2, 4), promotion: s.uci[4] })
+      this.moves.push({ san: m.san, uci: m.lan, from: m.from, to: m.to, color: m.color, captured: m.captured, fen: m.after, cls: s.cls, cp: s.cp, whiteElo: s.whiteElo, blackElo: s.blackElo })
+    }
+    if (this.chess.isGameOver()) throw new Error('The saved match is already over.')
+    this.snapshots = u.snapshots.map((s) => ({ ...s, abilities: both(s.abilities) }))
+    this.abilities = both(u.abilities)
+    this.clocks = u.clocks
+    this.elapsed = u.elapsedMs
+    this.streak = u.streak
+    this.hints = u.hints
+    this.activations = u.activations
+    this.undosUsed = u.undosUsed
+    this.turnStartPly = u.turnStartPly
+    this.lastEval = u.lastEval
+    this.drawReadyPly = u.drawReadyPly
+    this.status = 'paused'
+  }
+
   record(): MatchRecord {
     const info = (c: Color): MatchRecord['white'] => {
       const s = this.side(c)
@@ -580,8 +698,18 @@ export class Match {
       mode: this.config.mode, white: info('w'), black: info('b'), result: this.result?.result ?? '*', reason: this.result?.reason ?? 'Unfinished',
       timeControl: this.config.time?.label ?? '-', ...(this.config.startFen ? { startFen: this.config.startFen } : {}),
       moves: this.moves.map((m) => ({ san: m.san, uci: m.uci, whiteElo: m.whiteElo, blackElo: m.blackElo })),
-      activations: this.activations
+      activations: this.activations, keep: false
     }
+  }
+}
+
+/** Settings of a saved match. Pass the save itself as `restore` when creating the Match. */
+export function unfinishedConfig(u: Unfinished, maxThinkMs: number): MatchConfig {
+  const player: SideConfig = { kind: 'human', ...u.player }
+  const bot: SideConfig = { kind: 'bot', bot: u.bot }
+  return {
+    mode: 'play', white: u.human === 'w' ? player : bot, black: u.human === 'w' ? bot : player, time: u.time, coach: u.coach, abilities: u.abilitiesOn,
+    undo: u.undo, hints: u.hintsOn, maxThinkMs, appVersion: u.createdWith, ...(u.startFen ? { startFen: u.startFen } : {})
   }
 }
 

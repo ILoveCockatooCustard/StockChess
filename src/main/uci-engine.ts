@@ -2,7 +2,7 @@
 // time and then resolves to null. A new `go` is only sent after the previous
 // `bestmove` arrived, so responses can never be attributed to the wrong search.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import type { EngineLine, SearchRequest, SearchResult } from '@shared/engine-types'
+import type { EngineLine, EngineStat, SearchRequest, SearchResult } from '@shared/engine-types'
 
 interface Job {
   req: SearchRequest
@@ -39,10 +39,17 @@ export class UciEngine {
   private applied = new Map<string, string>()
   private watchdog: NodeJS.Timeout | null = null
   name = ''
+  private startedAt = 0
+  private last: Omit<EngineStat, 'role' | 'busy'> = { limitElo: null, depth: 0, nodes: 0, nps: 0, ms: 0 }
 
   constructor(private readonly path: string, private options: UciOptions, private readonly log: (m: string) => void = () => {}) {}
 
   setOptions(o: UciOptions): void { this.options = o }
+
+  get stat(): Omit<EngineStat, 'role'> {
+    const busy = this.startedAt > 0
+    return { ...this.last, busy, ms: busy ? Date.now() - this.startedAt : this.last.ms }
+  }
 
   private start(): Promise<void> {
     return (this.ready ??= new Promise<void>((resolve, reject) => {
@@ -68,6 +75,7 @@ export class UciEngine {
     this.buffer = ''
     this.waiters = []
     this.applied.clear()
+    this.startedAt = 0
     if (this.watchdog) clearTimeout(this.watchdog)
     proc.kill()
     const job = this.current
@@ -95,10 +103,19 @@ export class UciEngine {
     if (i >= 0) { this.waiters.splice(i, 1)[0].resolve(); return }
     if (!this.current) return
     const info = parseInfo(line)
-    if (info) { this.lines.set(info.multipv, info); return }
+    if (info) {
+      this.lines.set(info.multipv, info)
+      if (info.multipv === 1) {
+        const num = (key: string) => Number(new RegExp(` ${key} (\\d+)`).exec(line)?.[1] ?? 0)
+        this.last = { limitElo: this.last.limitElo, ms: this.last.ms, depth: info.depth, cp: info.cp, mate: info.mate, nodes: num('nodes'), nps: num('nps') }
+      }
+      return
+    }
     if (line.startsWith('bestmove')) {
       const job = this.current
       this.current = null
+      this.last.ms = Date.now() - this.startedAt
+      this.startedAt = 0
       if (this.watchdog) clearTimeout(this.watchdog)
       const best = line.split(/\s+/)[1]
       const lines = [...this.lines.values()].sort((a, b) => a.multipv - b.multipv)
@@ -147,6 +164,8 @@ export class UciEngine {
       this.send(`position fen ${req.fen}${req.moves?.length ? ` moves ${req.moves.join(' ')}` : ''}`)
       const limits = [req.depth ? `depth ${req.depth}` : '', req.movetime ? `movetime ${req.movetime}` : ''].filter(Boolean).join(' ')
       this.send(`go ${limits || 'movetime 1000'}`)
+      this.startedAt = Date.now()
+      this.last = { limitElo: req.limitElo ?? null, depth: 0, nodes: 0, nps: 0, ms: 0 }
       const proc = this.proc
       // Two stages: after the computer sleeps the first timer fires at once although the
       // engine is healthy, so ask it to answer before giving up on it.

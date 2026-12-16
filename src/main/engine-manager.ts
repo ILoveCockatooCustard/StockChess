@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
-import type { EngineInfo, EngineRole, SearchRequest, SearchResult } from '@shared/engine-types'
+import type { EngineInfo, EngineRole, EngineStat, SearchRequest, SearchResult } from '@shared/engine-types'
 import { UciEngine, type UciOptions } from './uci-engine'
 
 const manifestSchema = z.object({
@@ -69,7 +69,7 @@ export class EngineManager {
         const probe = new UciEngine(file, { threads: 1, hashMb: 16 }, this.log)
         try {
           const r = await probe.search({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', depth: 4 })
-          if (r?.best) { this.log(`engine: ${probe.name} (${path.basename(file)})`); return file }
+          if (r?.best) { this.log(`engine: ${probe.name} (${path.basename(file)})`); this.build = path.basename(file); return file }
         } catch (e) {
           this.log(`build ${path.basename(file)} unusable: ${String(e)}`)
         } finally { probe.dispose() }
@@ -80,6 +80,10 @@ export class EngineManager {
 
   /** Validates that the engine really works; used by the loading screen. */
   async warmUp(): Promise<string> { return path.basename(await this.resolveBinary()) }
+
+  /** File name of the build in use, once one has been found to work. */
+  build: string | null = null
+  stats(): EngineStat[] { return [...this.running].map(([role, e]) => ({ role, ...e.stat })) }
 
   /** Bumped by stop(), so a search still waiting for the binary is cancelled too. */
   private epoch: Record<EngineRole, number> = { white: 0, black: 0, analysis: 0 }

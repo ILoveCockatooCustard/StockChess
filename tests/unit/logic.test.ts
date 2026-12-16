@@ -9,7 +9,7 @@ import { DEFAULT_BOTS, DEFAULT_COACHES } from '@shared/defaults'
 import { parseBot, parseCoach } from '@shared/migrations'
 import { OPENINGS, bookMove, nameOpening } from '@shared/openings'
 import { effective, initialAbilityState } from '@shared/rules'
-import { botSchema } from '@shared/schema'
+import { BOT_SCHEMA_VERSION, botSchema } from '@shared/schema'
 import { allocateTime, chooseMove, pickError, pickSimulated, toCandidates } from '@shared/strength'
 import { hangingPieces, mateThreat, sacrificeValue } from '@shared/tactics'
 import type { EngineApi, EngineLine, SearchRequest } from '@shared/engine-types'
@@ -89,7 +89,7 @@ describe('move selection', () => {
   const run = async (over: Record<string, unknown>) => {
     const reqs: SearchRequest[] = []
     const engine: EngineApi = { stop: () => {}, search: async (_r, q) => { reqs.push(q); return { best: 'e2e4', depth: 10, lines: [line('e2e4', 40, 1), line('g1h3', -80, 2), line('g2g4', -300, 3)] } } }
-    const bot = botSchema.parse({ schemaVersion: 1, id: 't', name: 'T', startingElo: 1500, sacrifice: 0, ...over })
+    const bot = botSchema.parse({ schemaVersion: BOT_SCHEMA_VERSION, id: 't', name: 'T', startingElo: 1500, sacrifice: 0, ...over })
     const chess = new Chess()
     const move = await chooseMove({ engine, role: 'white', bot, eff: effective(bot, initialAbilityState()), startFen: chess.fen(), moves: [], history: [], chess, movetime: 100, rng: seeded(3) })
     return { reqs, move }
@@ -157,7 +157,9 @@ describe('storage', () => {
   it('round-trips, and deletion goes to trash', () => {
     const { dir, s } = fresh()
     s.save('bots', DEFAULT_BOTS[0])
-    expect(s.list('bots')).toEqual([DEFAULT_BOTS[0]])
+    const { updatedAt, ...saved } = s.list('bots')[0]
+    expect(Date.parse(updatedAt)).toBeGreaterThan(Date.now() - 60_000)
+    expect(saved).toEqual({ ...DEFAULT_BOTS[0], updatedAt: undefined })
     s.remove('bots', DEFAULT_BOTS[0].id)
     expect(s.list('bots')).toEqual([])
     expect(readdirSync(path.join(dir, 'trash'))).toHaveLength(1)

@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { EngineApi, EngineRole, SearchRequest, SearchResult } from '@shared/engine-types'
 import { DEFAULT_COACHES } from '@shared/defaults'
-import { botSchema, matchSchema, ruleSchema, type Bot } from '@shared/schema'
+import { BOT_SCHEMA_VERSION, botSchema, matchSchema, ruleSchema, type Bot } from '@shared/schema'
 import { Match, type MatchConfig } from '../../src/renderer/game/match'
 
 /** Engine double. Play searches are answered by hand so tests control the ordering. */
@@ -27,7 +27,7 @@ class FakeEngine implements EngineApi {
   answer(uci: string): void { this.pending.shift()!.reply({ best: uci, depth: 1, lines: [{ multipv: 1, depth: 1, cp: 0, pv: [uci] }] }) }
 }
 
-const bot = (o: Partial<Bot> = {}): Bot => botSchema.parse({ schemaVersion: 1, id: 'b', name: 'Bot', startingElo: 1800, sacrifice: 0, ...o })
+const bot = (o: Partial<Bot> = {}): Bot => botSchema.parse({ schemaVersion: BOT_SCHEMA_VERSION, id: 'b', name: 'Bot', startingElo: 1800, sacrifice: 0, ...o })
 const human = { kind: 'human' as const, name: 'You', avatar: 'builtin:knight' }
 const until = async (f: () => boolean, ms = 4000) => {
   const t = Date.now()

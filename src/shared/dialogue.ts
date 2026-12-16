@@ -42,6 +42,18 @@ const PERSONALITY_LINES: Record<Bot['personality'], Lines> = {
 /** Chance that a bot comments. Openers and endings always speak. */
 const CHANCE: Partial<Record<DialogueEvent, number>> = { capture: 0.35, losesPiece: 0.35, playerExcellent: 0.2, checked: 0.7, givesCheck: 0.6 }
 
+const DRAW_LINES: Partial<Record<Bot['personality'], Record<'accept' | 'decline' | 'offer', string>>> = {
+  dramatic: { accept: 'A draw! Let the curtain fall on both of us!', decline: 'A draw? In MY theatre? Never!', offer: 'Shall we end in glorious stalemate? I offer a draw!' },
+  aggressive: { accept: 'Fine. This time.', decline: 'No. Fight!', offer: 'Enough. Draw?' },
+  timid: { accept: 'Oh, yes please!', decline: 'Um… I think I might be winning. Sorry.', offer: 'Could we maybe… agree a draw?' },
+  cold: { accept: 'Accepted.', decline: 'Declined.', offer: 'A draw is the expected result. Agree?' },
+  friendly: { accept: 'Sure, good game!', decline: 'Let us play a bit more!', offer: 'This is very even. Draw?' },
+  arrogant: { accept: 'I will allow it.', decline: 'You wish.', offer: 'I shall be generous: a draw.' },
+  mysterious: { accept: 'The scales rest.', decline: 'The path is not finished.', offer: 'Balance calls. A draw?' }
+}
+export const drawLine = (personality: Bot['personality'], kind: 'accept' | 'decline' | 'offer'): string =>
+  DRAW_LINES[personality]?.[kind] ?? { accept: 'Agreed. A draw.', decline: 'I would rather play on.', offer: 'I offer a draw.' }[kind]
+
 export function botLine(bot: Bot, personality: Bot['personality'], event: DialogueEvent, rng: () => number = Math.random): string | null {
   if (rng() > (CHANCE[event] ?? 1)) return null
   const custom = bot.dialogue[event]?.filter((l) => l.trim())

@@ -23,6 +23,22 @@ export interface EngineApi {
   stop(role: EngineRole): void
 }
 
+/** What an engine process is doing, for the debug overlay. */
+export interface EngineStat {
+  role: EngineRole
+  busy: boolean
+  /** null = full strength. */
+  limitElo: number | null
+  depth: number
+  /** From the side to move. */
+  cp?: number
+  mate?: number
+  nodes: number
+  nps: number
+  /** Time of the running search, or of the last one. */
+  ms: number
+}
+
 export interface EngineInfo {
   id: string
   name: string

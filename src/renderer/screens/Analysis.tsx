@@ -9,7 +9,7 @@ import { Avatar } from '../ui/art'
 import { Board, kingSquare } from '../ui/Board'
 import { EloGraph, EvalGraph } from '../ui/Charts'
 import { Button, Modal, Stage } from '../ui/controls'
-import { EvalBar, MoveList } from '../ui/hud'
+import { activationChange, EvalBar, MoveList } from '../ui/hud'
 import { HistoryList } from './History'
 
 function ImportPgn({ onClose }: { onClose: () => void }) {
@@ -123,7 +123,7 @@ function Review({ match }: { match: MatchRecord }) {
       <div className="review-moves">
         <MoveList marks moves={match.moves.map((m, i) => ({ san: m.san, cls: analysis?.[i]?.cls }))} current={ply} onSelect={setPly} />
         {match.activations.length > 0 && <div className="activations"><h4>Ability timeline</h4>{match.activations.map((a, i) => (
-          <button key={i} className={a.ply <= ply ? 'past' : ''} onClick={() => setPly(Math.min(n, Math.max(0, a.ply)))}><span>{Math.ceil(a.ply / 2) || 1}.</span> {a.side === 'w' ? match.white.name : match.black.name}: {a.ruleName}{a.kind === 'expired' ? ' ended' : ''}<b>{a.unrestricted && a.kind === 'activated' ? 'MAX' : a.eloAfter !== a.eloBefore ? `${a.eloAfter > a.eloBefore ? '+' : ''}${a.eloAfter - a.eloBefore}` : ''}</b></button>))}</div>}
+          <button key={i} className={a.ply <= ply ? 'past' : ''} onClick={() => setPly(Math.min(n, Math.max(0, a.ply)))}><span>{Math.ceil(a.ply / 2) || 1}.</span> {a.side === 'w' ? match.white.name : match.black.name}: {a.ruleName}{a.kind === 'expired' ? ' ended' : ''}<b>{activationChange(a)}</b></button>))}</div>}
       </div>
     </Stage>
   )

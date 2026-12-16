@@ -7,7 +7,7 @@ import { audio } from '../game/audio'
 import { Avatar } from '../ui/art'
 import { Board, kingSquare } from '../ui/Board'
 import { Button, Choice, Field, NumberBox, Stage, Toggle } from '../ui/controls'
-import { AbilityFeed, EvalBar, Fighter, MoveList, useMatch } from '../ui/hud'
+import { AbilityFeed, activationChange, EvalBar, Fighter, MoveList, useMatch, useVoices } from '../ui/hud'
 import { eloLabel } from './Play'
 
 type Finished = Pairing & { winner: 'w' | 'b' | null; reason: string }
@@ -106,7 +106,8 @@ function Arena({ plan, onExit }: { plan: Plan; onExit: () => void }) {
       saveLeaderboard(board)
     })
     setMatch(m)
-    return () => { clearTimeout(next); m.dispose() }
+    useStore.setState({ live: m })
+    return () => { clearTimeout(next); useStore.setState({ live: null }); m.dispose() }
   }, [plan, pairing, round, info])
   const resultsRef = useRef(results)
   useEffect(() => { resultsRef.current = results }, [results])
@@ -121,12 +122,15 @@ function Show({ match, plan, results, done, speed, onSpeed, onExit, onNext }: {
 }) {
   const view = useMatch(match)
   const { config } = match
+  // Before start(), so the greetings are heard.
+  useVoices(match, speed > 3)
   useEffect(() => { match.start() }, [match])
   useEffect(() => api.app.onSuspend(() => match.pause()), [match])
   const last = view.moves.at(-1)
   const lastFrom = last?.from; const lastTo = last?.to
   const lastMove = useMemo(() => (lastFrom && lastTo ? { from: lastFrom, to: lastTo } : null), [lastFrom, lastTo])
   const check = useMemo(() => kingSquare(view.fen), [view.fen])
+  const names = { w: config.white.kind === 'bot' ? config.white.bot.name : '', b: config.black.kind === 'bot' ? config.black.bot.name : '' }
   const name = (id: string) => plan.bots.find((b) => b.id === id)?.name ?? '?'
   const table = standings(plan.bots.map((b) => b.id), results)
   return (
@@ -138,10 +142,10 @@ function Show({ match, plan, results, done, speed, onSpeed, onExit, onNext }: {
       <div className="game-board">
         <EvalBar value={view.evaluation} flipped={false} />
         <div className="board-frame">
-          <Board fen={view.fen} lastMove={lastMove} checkSquare={check} />
+          <Board fen={view.fen} lastMove={lastMove} captured={speed <= 3 && !!last?.captured} checkSquare={check} />
           <AbilityFeed match={match} muted={speed > 3} />
           {view.status === 'error' && <div className="paused"><h2>Engine problem</h2><p>{view.error}</p><Button kind="primary" onClick={() => match.retry()}>Restart engine</Button></div>}
-          {view.result && <div className="battle-result" data-testid="battle-result"><strong>{view.result.winner === null ? 'Draw' : `${match.record()[view.result.winner === 'w' ? 'white' : 'black'].name} wins`}</strong><small>{view.result.reason}</small></div>}
+          {view.result && <div className="battle-result" data-testid="battle-result"><strong>{view.result.winner === null ? 'Draw' : `${names[view.result.winner]} wins`}</strong><small>{view.result.reason}</small></div>}
         </div>
       </div>
       <aside className="game-right">
@@ -151,7 +155,7 @@ function Show({ match, plan, results, done, speed, onSpeed, onExit, onNext }: {
         <MoveList moves={view.moves} />
         <div className="activations" aria-label="Ability history"><h4>Ability history</h4>
           {view.activations.length === 0 && <small>None yet</small>}
-          {[...view.activations].reverse().map((a, i) => <div key={view.activations.length - i}><span>{Math.ceil(a.ply / 2) || 1}.</span> {a.side === 'w' ? match.record().white.name : match.record().black.name}: {a.ruleName}{a.kind === 'expired' ? ' ended' : ''}<b>{a.unrestricted && a.kind === 'activated' ? 'MAX' : a.eloAfter !== a.eloBefore ? `${a.eloAfter > a.eloBefore ? '+' : ''}${a.eloAfter - a.eloBefore}` : ''}</b></div>)}
+          {[...view.activations].reverse().map((a, i) => <div key={view.activations.length - i}><span>{Math.ceil(a.ply / 2) || 1}.</span> {names[a.side]}: {a.ruleName}{a.kind === 'expired' ? ' ended' : ''}<b>{activationChange(a)}</b></div>)}
         </div>
         <Choice label="Speed" value={speed} onChange={onSpeed} options={SPEEDS} />
         <div className="game-buttons">

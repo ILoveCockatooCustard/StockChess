@@ -1,10 +1,12 @@
 // No-code editor for dynamic abilities: WHEN … IF … THEN … FOR …
 import { useState, type ReactNode } from 'react'
 import {
-  ACTION_TYPES, CONDITION_METRICS, PERSONALITIES, TRIGGER_TYPES, newId, ruleSchema,
+  ABILITY_EFFECTS, ABILITY_SOUNDS, ACTION_TYPES, CONDITION_METRICS, PERSONALITIES, TRIGGER_TYPES, newId, ruleSchema,
   type AbilityRule, type Action, type ActionType, type Condition, type Duration, type Trigger, type TriggerType
 } from '@shared/schema'
-import { AvatarPicker, Button, NumberBox, Select, Toggle } from './controls'
+import { audio } from '../game/audio'
+import { AvatarPicker, Button, ColourBox, NumberBox, Select, Toggle } from './controls'
+import { EffectLayer } from './hud'
 
 /** [label, number label, default, min, max] */
 const TRIGGERS: Record<TriggerType, { label: string; n?: [string, number, number, number]; by?: boolean; piece?: boolean }> = {
@@ -30,6 +32,8 @@ const ACTIONS: Record<ActionType, { label: string; value?: [string, number, numb
   disableBlunders: { label: 'disable deliberate blunders' }, setAggressiveness: { label: 'set aggressiveness', value: ['of 100', 90, 0, 100] }, setThinkTime: { label: 'set thinking time', value: ['ms per move', 2000, 50, 60000] },
   activateAbility: { label: 'activate another ability' }, setPersonality: { label: 'change personality' }, say: { label: 'say' }, setAvatar: { label: 'change avatar' }, reset: { label: 'reset all active effects' }
 }
+const SOUND_NAMES: Record<(typeof ABILITY_SOUNDS)[number], string> = { auto: 'automatic', none: 'silent', power: 'power surge', dark: 'dark chord', horn: 'war horn', thunder: 'thunder', shatter: 'shattering glass', chime: 'chimes', roar: 'roar' }
+const EFFECT_NAMES: Record<(typeof ABILITY_EFFECTS)[number], string> = { auto: 'automatic', none: 'none', flash: 'flash', shockwave: 'shockwave', embers: 'embers', frost: 'frost', lightning: 'lightning', shake: 'shaking board' }
 const opts = <K extends string>(keys: readonly K[], label: (k: K) => string) => keys.map((k) => [k, label(k)] as const)
 
 function TriggerEditor({ value, onChange, label }: { value: Trigger; onChange: (t: Trigger) => void; label: string }) {
@@ -53,9 +57,11 @@ const newAction = (type: ActionType, others: AbilityRule[]): Action => ({
 
 const Block = ({ word, children }: { word: string; children: ReactNode }) => <div className={`block block-${word.toLowerCase()}`}><b>{word}</b><div>{children}</div></div>
 
+export const describeAction = (a: Action): string => `${ACTIONS[a.type].label}${a.value !== undefined ? ` ${a.value}` : ''}`
+
 export function describeRule(r: AbilityRule): string {
   const t = TRIGGERS[r.trigger.type]; const n = r.trigger.n
-  const acts = r.actions.map((a) => `${ACTIONS[a.type].label}${a.value !== undefined ? ` ${a.value}` : ''}`).join(', ')
+  const acts = r.actions.map(describeAction).join(', ')
   const d = r.duration
   const dur = d.type === 'nextMove' ? 'next move' : d.type === 'turns' ? `${d.n} turns` : d.type === 'seconds' ? `${d.n} seconds` : d.type === 'untilEvent' ? `until ${TRIGGERS[d.trigger.type].label}` : 'rest of match'
   return `When ${t.label}${t.n && n !== undefined ? ` (${n} ${t.n[0]})` : ''}: ${acts} — ${dur}`
@@ -63,6 +69,7 @@ export function describeRule(r: AbilityRule): string {
 
 export function RuleBuilder({ rules, onChange }: { rules: AbilityRule[]; onChange: (r: AbilityRule[]) => void }) {
   const [open, setOpen] = useState<string | null>(rules[0]?.id ?? null)
+  const [preview, setPreview] = useState(0)
   const update = (id: string, p: Partial<AbilityRule>) => onChange(rules.map((r) => (r.id === id ? { ...r, ...p } : r)))
   const add = () => {
     const r = ruleSchema.parse({ id: newId('rule'), name: `Ability ${rules.length + 1}`, trigger: { type: 'playerChecks' }, actions: [{ type: 'increaseElo', value: 200 }] })
@@ -123,6 +130,14 @@ export function RuleBuilder({ rules, onChange }: { rules: AbilityRule[]; onChang
                   <label title="Higher priority activates first and has the last word">Priority<NumberBox label="Priority" value={r.priority} min={0} max={100} onChange={(priority) => set({ priority })} /></label>
                   <label>If already active<Select label="Stacking" value={r.stacking} onChange={(stacking) => set({ stacking })} options={[['stack', 'stack another'], ['refresh', 'restart timer'], ['ignore', 'do nothing']]} /></label>
                   <label>Cinematic<Select label="Cinematic" value={r.cinematic} onChange={(cinematic) => set({ cinematic })} options={[['none', 'banner'], ['awakening', 'awakening']]} /></label>
+                </div>
+                <div className="rule-extra activation-style">
+                  <label>Sound<Select label="Activation sound" value={r.sound} onChange={(sound) => { set({ sound }); audio.playAbility(sound, true) }} options={opts(ABILITY_SOUNDS, (s) => SOUND_NAMES[s])} /></label>
+                  <label>Visual effect<Select label="Activation effect" value={r.effect} onChange={(effect) => { set({ effect }); setPreview((n) => n + 1) }} options={opts(ABILITY_EFFECTS, (s) => EFFECT_NAMES[s])} /></label>
+                  <label>Colour<Select label="Colour mode" value={r.colour ? 'own' : ''} onChange={(v) => set({ colour: v ? '#8a5cff' : '' })} options={[['', 'automatic'], ['own', 'own colour']]} /></label>
+                  {r.colour && <ColourBox label="Effect colour" value={r.colour} onChange={(colour) => set({ colour })} />}
+                  <div className="fx-preview"><Button kind="small" onClick={() => { audio.playAbility(r.sound, true); setPreview((n) => n + 1) }}>Preview</Button>
+                    {preview > 0 && <EffectLayer key={preview} effect={r.effect === 'auto' ? 'shockwave' : r.effect} colour={r.colour || '#2ed39a'} />}</div>
                 </div>
                 <div className="row end">
                   <Button kind="small" onClick={() => { const c = { ...r, id: newId('rule'), name: `${r.name} copy`.slice(0, 60) }; onChange([...rules, c]); setOpen(c.id) }}>Duplicate</Button>

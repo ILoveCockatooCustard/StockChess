@@ -2,7 +2,7 @@
 // Shared by the board, the logo, avatars and the animated backdrop.
 import { memo } from 'react'
 import type { Color, PieceSymbol } from 'chess.js'
-import type { Settings } from '@shared/schema'
+import type { CustomPieces, PieceCode, Settings } from '@shared/schema'
 
 const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`
 const BASE = 'M27 78H73Q78 78 78 83V88H22V83Q22 78 27 78Z'
@@ -28,17 +28,34 @@ const GEOMETRIC: Record<PieceSymbol, string[]> = {
 }
 
 interface Ink { fill: string; line: string; detail: string }
-const THEMES: Record<Settings['pieceTheme'], Record<Color, Ink>> = {
+const THEMES: Record<Exclude<Settings['pieceTheme'], 'custom'>, Record<Color, Ink>> = {
   ivory: { w: { fill: '#f4efe2', line: '#3a362c', detail: '#8f8672' }, b: { fill: '#2b2f31', line: '#0a0c0c', detail: '#8d979a' } },
   emerald: { w: { fill: '#e9fff5', line: '#14624a', detail: '#2cb98a' }, b: { fill: '#0d4434', line: '#03170f', detail: '#35d39c' } },
   ember: { w: { fill: '#ffe9c4', line: '#7a3d10', detail: '#d07a2d' }, b: { fill: '#5a1b16', line: '#1d0604', detail: '#ff8a4c' } },
-  geometric: { w: { fill: '#f2f5f4', line: '#26302d', detail: '#f2f5f4' }, b: { fill: '#20282a', line: '#9fb3ad', detail: '#20282a' } }
+  geometric: { w: { fill: '#f2f5f4', line: '#26302d', detail: '#f2f5f4' }, b: { fill: '#20282a', line: '#9fb3ad', detail: '#20282a' } },
+  tokens: { w: { fill: '#f1ead9', line: '#4a3d22', detail: '#4a3d22' }, b: { fill: '#23302c', line: '#8fe3c2', detail: '#8fe3c2' } }
 }
+/** Light or dark detail lines, whichever stands out from the piece colour. */
+const brightness = (hex: string): number => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 }
+const contrast = (hex: string): string => (brightness(hex) > 140 ? '#3f3f3f' : '#b9c4c0')
 
-export const Piece = memo(function Piece({ type, color, theme = 'ivory' }: { type: PieceSymbol; color: Color; theme?: Settings['pieceTheme'] }) {
-  const ink = THEMES[theme][color]
-  const paths = theme === 'geometric' ? GEOMETRIC[type] : PIECE_PATHS[type]
-  const detail = theme === 'geometric' ? undefined : DETAIL[type]
+export const Piece = memo(function Piece({ type, color, theme = 'ivory', custom }: { type: PieceSymbol; color: Color; theme?: Settings['pieceTheme']; custom?: CustomPieces }) {
+  const own = theme === 'custom' ? custom : undefined
+  const image = own?.images[`${color}${type}` as PieceCode]
+  if (image) return <img src={image} className="piece-svg" alt="" draggable={false} />
+  const [fill, line] = own ? (color === 'w' ? [own.whiteFill, own.whiteLine] : [own.blackFill, own.blackLine]) : []
+  const ink: Ink = fill && line ? { fill, line, detail: contrast(fill) } : THEMES[theme === 'custom' ? 'ivory' : theme][color]
+  const shape = own?.shape ?? (theme === 'geometric' || theme === 'tokens' ? theme : 'classic')
+  // The symbol must stay readable when a player picks two similar colours.
+  const symbol = Math.abs(brightness(ink.fill) - brightness(ink.line)) < 70 ? contrast(ink.fill) : ink.line
+  if (shape === 'tokens') return (
+    <svg viewBox="0 0 100 100" className="piece-svg" aria-hidden="true">
+      <circle cx="50" cy="50" r="43" fill={ink.fill} stroke={ink.line} strokeWidth={4} /><circle cx="50" cy="50" r="36" fill="none" stroke={ink.line} strokeWidth={1.5} opacity={0.5} />
+      <g fill={symbol} transform="translate(19 18) scale(.62)">{PIECE_PATHS[type].map((d) => <path key={d} d={d} />)}</g>
+    </svg>
+  )
+  const paths = shape === 'geometric' ? GEOMETRIC[type] : PIECE_PATHS[type]
+  const detail = shape === 'geometric' ? undefined : DETAIL[type]
   return (
     <svg viewBox="0 0 100 100" className="piece-svg" aria-hidden="true">
       <g fill={ink.fill} stroke={ink.line} strokeWidth={3} strokeLinejoin="round">

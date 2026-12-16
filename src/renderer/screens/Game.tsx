@@ -1,34 +1,50 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { nameOpening } from '@shared/openings'
 import { audio } from '../game/audio'
+import type { Unfinished } from '@shared/schema'
 import { Match, type MatchConfig } from '../game/match'
-import { api, useStore } from '../store'
+import { api, errorText, useStore } from '../store'
 import { Avatar } from '../ui/art'
 import { Board, kingSquare } from '../ui/Board'
 import { Button, Modal, plural } from '../ui/controls'
-import { AbilityFeed, EvalBar, Fighter, MoveList, useMatch } from '../ui/hud'
+import { AbilityFeed, EvalBar, Fighter, MoveList, useMatch, useVoices } from '../ui/hud'
+import { Versus } from '../ui/Versus'
 
 /** The controller is created in an effect, so it always has a matching dispose. */
-export function GameScreen({ config, evalBar }: { config: MatchConfig; evalBar: boolean }) {
+export function GameScreen({ config, evalBar, restore }: { config: MatchConfig; evalBar: boolean; restore?: Unfinished }) {
   const [match, setMatch] = useState<Match | null>(null)
+  const animated = useStore((s) => s.settings.animationQuality !== 'off')
+  const [intro, setIntro] = useState(animated && !restore)
   useEffect(() => {
-    const m = new Match(config, api.engine)
+    let m: Match
+    try { m = new Match(config, api.engine, { restore }) } catch (e) {
+      // A save that cannot be replayed goes to the trash folder; the menu stays usable.
+      const s = useStore.getState()
+      s.toast(`This match could not be resumed. ${errorText(e)}`, 'error'); s.saveUnfinished(null); s.go({ name: 'menu' })
+      return
+    }
     setMatch(m)
+    useStore.setState({ live: m })
     audio.play('start')
-    return () => m.dispose()
-  }, [config])
-  return match && <Playing match={match} evalBar={evalBar} />
+    return () => { useStore.setState({ live: null }); m.dispose() }
+  }, [config, restore])
+  if (!match) return null
+  return intro ? <Versus config={config} onDone={() => setIntro(false)} /> : <Playing match={match} evalBar={evalBar} />
 }
+
+/** Seconds between saves while a clock is running. Every move is saved at once. */
+const AUTOSAVE_MS = 5000
 
 function Playing({ match, evalBar }: { match: Match; evalBar: boolean }) {
   const { config } = match
   const human = config.white.kind === 'human' ? 'w' : 'b'
   const view = useMatch(match)
-  const { go, ask, saveMatch } = useStore()
+  const { go, ask, saveMatch, saveUnfinished } = useStore()
   const [flipped, setFlipped] = useState(human === 'b')
   const [showEval, setShowEval] = useState(evalBar)
   const [savedId, setSavedId] = useState<string | null>(null)
   const [closed, setClosed] = useState(false)
+  useVoices(match) // before start(), so the greeting is heard
 
   useEffect(() => {
     const off = match.onSignal((s) => {
@@ -37,19 +53,32 @@ function Playing({ match, evalBar }: { match: Match; evalBar: boolean }) {
       else if (s.type === 'over') {
         audio.play(s.result.winner === null ? 'draw' : s.result.winner === human ? 'win' : 'lose')
         const record = match.record()
+        saveUnfinished(null)
         if (record.moves.length) { setSavedId(record.id); void saveMatch(record) }
       }
     })
     match.start()
     return off
-  }, [match, human, saveMatch])
+  }, [match, human, saveMatch, saveUnfinished])
+
+  // Autosave: after every change that matters, and regularly while a clock runs.
+  const save = useCallback(() => { const u = match.serialise(showEval); if (u) saveUnfinished(u) }, [match, saveUnfinished, showEval])
+  const reviewed = view.moves.filter((m) => m.cls).length
+  useEffect(() => { save() }, [save, view.moves.length, reviewed, view.status, view.hintsUsed, view.undosLeft])
+  const clocked = view.clocks !== null && view.status === 'playing'
+  useEffect(() => { if (!clocked) return; const t = setInterval(save, AUTOSAVE_MS); return () => clearInterval(t) }, [clocked, save])
 
   useEffect(() => api.app.onSuspend(() => match.pause()), [match])
 
   const live = view.status === 'playing' || view.status === 'paused' || view.status === 'error'
   const restart = () => go({ name: 'game', config: { ...config }, evalBar: showEval, key: Date.now() })
-  const guard = (title: string, yes: string, run: () => void) => (live && view.moves.length ? ask({ title, text: 'The current match will end and will not be saved.', yes, danger: true, run }) : run())
-  const leave = () => guard('Leave this match?', 'Leave match', () => go({ name: 'menu' }))
+  const abandon = (then: () => void) => () => { saveUnfinished(null); then() }
+  const restartGame = () => (live && view.moves.length ? ask({ title: 'Restart this match?', text: 'The current game will be abandoned.', yes: 'Restart', danger: true, run: abandon(restart) }) : restart())
+  const toMenu = () => go({ name: 'menu' })
+  const leave = () => (live && view.moves.length ? ask({
+    title: 'Leave this match?', text: 'You can save it and continue later from the main menu, or abandon it.', yes: 'Abandon', danger: true, run: abandon(toMenu),
+    other: { label: 'Save and leave', run: () => { save(); toMenu() } }
+  }) : toMenu())
 
   const myTurn = view.status === 'playing' && view.turn === human
   const legal = useCallback((from: string) => match.legalMoves(from).map((m) => ({ to: m.to, promotion: m.promotion, capture: !!m.captured })), [match])
@@ -91,9 +120,10 @@ function Playing({ match, evalBar }: { match: Match; evalBar: boolean }) {
       <div className="game-board">
         {showEval && <EvalBar value={view.evaluation} flipped={flipped} />}
         <div className="board-frame">
-          <Board fen={view.fen} flipped={flipped} lastMove={lastMove} arrow={view.hint} checkSquare={check} legal={myTurn ? legal : undefined} onMove={onMove} />
+          <Board fen={view.fen} flipped={flipped} lastMove={lastMove} captured={!!last?.captured} arrow={view.hint} checkSquare={check} legal={myTurn ? legal : undefined} onMove={onMove} />
           <AbilityFeed match={match} />
-          {view.status === 'paused' && <div className="paused" data-testid="paused"><h2>Paused</h2><Button kind="primary" onClick={() => match.resume()}>Resume</Button><Button onClick={() => guard('Restart this match?', 'Restart', restart)}>Restart</Button><Button onClick={leave}>Leave match</Button></div>}
+          {view.status === 'paused' && <div className="paused" data-testid="paused"><h2>Paused</h2><Button kind="primary" onClick={() => match.resume()}>Resume</Button><Button onClick={restartGame}>Restart</Button><Button onClick={leave}>Leave match</Button></div>}
+          {view.drawOffered && <div className="draw-offer" role="alertdialog" aria-label="Draw offer" data-testid="draw-offer"><strong>Your opponent offers a draw</strong><Button kind="primary" onClick={() => match.answerDraw(true)}>Accept</Button><Button onClick={() => match.answerDraw(false)}>Play on</Button></div>}
           {view.status === 'error' && <div className="paused"><h2>Engine problem</h2><p>{view.error}</p><Button kind="primary" onClick={() => match.retry()}>Restart engine</Button><Button onClick={leave}>Leave match</Button></div>}
         </div>
       </div>
@@ -107,12 +137,14 @@ function Playing({ match, evalBar }: { match: Match; evalBar: boolean }) {
           <Button onClick={() => setFlipped((x) => !x)} title="Shortcut: F">Flip board</Button>
           <Button onClick={() => setShowEval((x) => !x)}>{showEval ? 'Hide eval' : 'Show eval'}</Button>
           <Button disabled={view.status !== 'playing'} onClick={() => match.pause()} title="Shortcut: P">Pause</Button>
-          <Button onClick={() => guard('Restart this match?', 'Restart', restart)}>Restart</Button>
+          <Button onClick={restartGame}>Restart</Button>
+          <Button testId="offer-draw" disabled={view.status !== 'playing' || view.drawWait !== 0} onClick={() => void match.offerDraw()} title="The bot decides from the engine's evaluation">{view.drawWait === null ? 'Offering…' : view.drawWait > 0 ? `Draw (in ${view.drawWait})` : 'Offer draw'}</Button>
           <Button kind="danger" disabled={!live || !view.moves.length} testId="resign" onClick={() => ask({ title: 'Resign?', text: 'Your opponent will be given the win.', yes: 'Resign', danger: true, run: () => match.resign() })}>Resign</Button>
           <Button onClick={leave}>Leave</Button>
         </div>
       </aside>
 
+      {view.result?.winner === human && <div className="confetti" aria-hidden="true">{Array.from({ length: 40 }, (_, i) => <i key={i} style={{ left: `${(i * 61) % 100}%`, animationDelay: `${(i * 137) % 1400}ms`, '--x': `${((i * 43) % 20) - 10}rem`, '--h': `${(i * 47) % 360}` } as React.CSSProperties} />)}</div>}
       {view.result && !closed && (
         <Modal className={`result ${title?.toLowerCase()}`} onClose={() => setClosed(true)}>
           <small>{view.result.reason}</small><h2 data-testid="result">{title}</h2>

@@ -4,10 +4,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
-import type { AppInfo, Imported, Library, LinkTarget } from '@shared/api'
+import type { AppInfo, DebugInfo, Imported, Library, LinkTarget } from '@shared/api'
 import { ENGINE_ROLES } from '@shared/engine-types'
 import { parseBot, parseCoach } from '@shared/migrations'
-import { BOT_SCHEMA_VERSION, COACH_SCHEMA_VERSION, SAVE_SCHEMA_VERSION, type Settings } from '@shared/schema'
+import { BOT_SCHEMA_VERSION, idSchema, COACH_SCHEMA_VERSION, SAVE_SCHEMA_VERSION, type Settings } from '@shared/schema'
 import { EngineManager } from './engine-manager'
 import { crashReport, log, versions } from './logger'
 import { Storage } from './storage'
@@ -53,6 +53,19 @@ const searchSchema = z.object({
   limitElo: z.number().int().min(1320).max(3190).optional()
 })
 
+let cpuBefore = { busy: 0, total: 0 }
+/** Share of all processor time used since the previous call, by everything on the computer. */
+function systemCpu(): number {
+  const now = os.cpus().reduce((s, c) => {
+    const total = Object.values(c.times).reduce((a, b) => a + b, 0)
+    return { busy: s.busy + total - c.times.idle, total: s.total + total }
+  }, { busy: 0, total: 0 })
+  const span = now.total - cpuBefore.total
+  const used = span > 0 ? ((now.busy - cpuBefore.busy) / span) * 100 : 0
+  cpuBefore = now
+  return used
+}
+
 function applyDisplay(s: Settings, resize: boolean): void {
   if (!win) return
   if (win.isFullScreen() !== s.fullscreen) win.setFullScreen(s.fullscreen)
@@ -76,6 +89,13 @@ function registerIpc(): void {
   handle('app:quit', () => app.quit())
   handle('app:open-data', () => shell.openPath(app.getPath('userData')))
   handle('app:report-error', (m) => crashReport('renderer', z.string().max(20_000).parse(m), engineLabel()))
+  handle('app:debug', (): DebugInfo => {
+    const m = app.getAppMetrics()
+    return {
+      appCpu: m.reduce((s, p) => s + p.cpu.percentCPUUsage, 0), appMemoryMb: Math.round(m.reduce((s, p) => s + p.memory.workingSetSize, 0) / 1024),
+      systemCpu: systemCpu(), freeMemoryMb: Math.round(os.freemem() / 1048576), engineBuild: engines.build, engines: engines.stats()
+    }
+  })
   handle('app:match-active', (v) => { updates.matchActive = z.boolean().parse(v) })
   handle('app:open-link', (t: LinkTarget) => {
     const source = engines.list()[0]?.sourceUrl ?? 'https://github.com/official-stockfish/Stockfish'
@@ -93,13 +113,16 @@ function registerIpc(): void {
   handle('engine:stop', (role) => engines.stop(roleSchema.parse(role)))
 
   handle('library:load', (): Library => ({
-    bots: storage.list('bots'), coaches: storage.list('coaches'), matches: storage.list('matches'), settings, leaderboard: storage.leaderboard()
+    bots: storage.list('bots'), coaches: storage.list('coaches'), matches: storage.list('matches'), settings, leaderboard: storage.leaderboard(), unfinished: storage.unfinished()
   }))
   handle('library:save-bot', (b) => storage.save('bots', b))
   handle('library:save-coach', (c) => storage.save('coaches', c))
   handle('library:save-match', (m) => storage.save('matches', m))
   handle('library:remove', (c, id) => storage.remove(z.enum(['bots', 'coaches', 'matches']).parse(c), z.string().parse(id)))
   handle('library:save-leaderboard', (l) => storage.saveLeaderboard(l))
+  handle('library:prune-matches', (ids) => storage.pruneMatches(z.array(idSchema).max(100_000).parse(ids)))
+  handle('library:save-unfinished', (u) => storage.saveUnfinished(u))
+  handle('library:clear-unfinished', () => storage.clearUnfinished())
   handle('library:save-settings', (s) => {
     const prev = settings
     settings = storage.saveSettings(s)
@@ -141,7 +164,8 @@ function registerIpc(): void {
     if (statSync(file).size > 1024 * 1024) throw new Error('This PGN file is too large.')
     return readFileSync(file, 'utf8')
   })
-  handle('library:pick-image', async () => {
+  handle('library:pick-image', async (want) => {
+    const size = z.union([z.literal(128), z.literal(256)]).default(256).parse(want)
     const file = await openFile('Image', ['png', 'jpg', 'jpeg', 'webp'])
     if (!file) return null
     // Decoding and re-encoding guarantees the result is a plain bitmap.
@@ -150,7 +174,7 @@ function registerIpc(): void {
     const { width, height } = img.getSize()
     const side = Math.min(width, height)
     const square = img.crop({ x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), width: side, height: side })
-    return square.resize({ width: 256, height: 256, quality: 'best' }).toDataURL()
+    return square.resize({ width: size, height: size, quality: 'best' }).toDataURL()
   })
 
   handle('updates:check', () => updates.check())
@@ -190,6 +214,7 @@ else {
   void app.whenReady().then(() => {
     log(`start ${versions()}`)
     storage = new Storage(path.join(app.getPath('userData'), 'data'), log)
+    storage.cleanTrash()
     settings = storage.settings()
     engines = new EngineManager(path.join(resources, 'engines'), log)
     engines.configure(settings.engineId, { threads: settings.engineThreads, hashMb: settings.engineHashMb })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BOARD_THEMES, ELO_MAX, ELO_MIN, NATIVE_ELO_MIN, PIECE_THEMES, type Bot } from '@shared/schema'
+import { matchesText } from '@shared/library'
 import type { MatchConfig, TimeControl } from '../game/match'
 import { allBots, allCoaches, useStore } from '../store'
 import { Avatar } from '../ui/art'
@@ -13,10 +14,14 @@ interface Setup { botId: string; elo: Record<string, number>; color: 'w' | 'b' |
 const DEFAULT: Setup = { botId: 'evil-rozman', elo: {}, color: 'w', time: 'none', hints: true, evalBar: true, undo: 'unlimited', coachId: 'coach-oakley', abilities: true }
 const remembered = (): Setup => { try { return { ...DEFAULT, ...(JSON.parse(localStorage.getItem('play-setup') ?? '{}') as Partial<Setup>) } } catch { return DEFAULT } }
 
+/** Preselects an opponent for the next visit to this screen. */
+export const rememberOpponent = (botId: string): void => localStorage.setItem('play-setup', JSON.stringify({ ...remembered(), botId }))
+
 export const eloLabel = (b: Bot, elo = b.startingElo): string => (b.unrestricted ? 'Unrestricted' : `${elo} Elo`)
 
 export function PlayScreen() {
-  const { savedBots, savedCoaches, settings, updateSettings, go, info } = useStore()
+  const { savedBots, savedCoaches, settings, updateSettings, go, info, unfinished, ask, saveUnfinished } = useStore()
+  const [query, setQuery] = useState('')
   const [s, setS] = useState(remembered)
   const set = (p: Partial<Setup>) => setS((x) => ({ ...x, ...p }))
   const bots = allBots(savedBots); const coaches = allCoaches(savedCoaches)
@@ -26,7 +31,7 @@ export function PlayScreen() {
   const start = () => {
     localStorage.setItem('play-setup', JSON.stringify(s))
     const color = s.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : s.color
-    const human = { kind: 'human' as const, name: 'You', avatar: 'builtin:knight' }
+    const human = { kind: 'human' as const, name: settings.playerName, avatar: settings.playerAvatar }
     const foe = { kind: 'bot' as const, bot: { ...bot, startingElo: elo } }
     go({
       name: 'game', key: Date.now(), evalBar: s.evalBar,
@@ -37,15 +42,19 @@ export function PlayScreen() {
     })
   }
 
+  const begin = () => (unfinished ? ask({ title: 'Start a new match?', text: `Your unfinished match against ${unfinished.bot.name} will be replaced.`, yes: 'Start new match', danger: true, run: () => { saveUnfinished(null); start() } }) : start())
+
   return (
     <Stage title="Choose your opponent" className="play">
+      <div className="roster-side">
+      {bots.length > 9 && <input type="search" aria-label="Search opponents" placeholder="Search opponents" value={query} onChange={(e) => setQuery(e.target.value)} />}
       <div className="roster" role="radiogroup" aria-label="Opponent">
-        {bots.map((b) => (
+        {bots.filter((b) => matchesText(query, b.name, b.description)).map((b) => (
           <button key={b.id} role="radio" aria-checked={b.id === bot.id} className={`bot-card ${b.id === bot.id ? 'on' : ''}`} onClick={() => set({ botId: b.id })}>
             <Avatar src={b.avatar} /><strong>{b.name}</strong><small>{eloLabel(b)}</small>
           </button>
         ))}
-      </div>
+      </div></div>
       <div className="play-detail">
         <div className="versus"><Avatar src={bot.avatar} /><div><h2>{bot.name}</h2><p>{bot.description || 'No description.'}</p></div></div>
         {bot.abilities.length > 0 && <ul className={`ability-tags ${s.abilities ? '' : 'off'}`}>{bot.abilities.filter((a) => a.enabled).map((a) => <li key={a.id}>{a.name}</li>)}</ul>}
@@ -66,7 +75,7 @@ export function PlayScreen() {
         <div className="preview"><Board fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" flipped={s.color === 'b'} /></div>
         <Field label="Board"><Select label="Board theme" value={settings.boardTheme} onChange={(boardTheme) => updateSettings({ boardTheme })} options={BOARD_THEMES.map((t) => [t, cap(t)] as const)} /></Field>
         <Field label="Pieces"><Select label="Piece theme" value={settings.pieceTheme} onChange={(pieceTheme) => updateSettings({ pieceTheme })} options={PIECE_THEMES.map((t) => [t, cap(t)] as const)} /></Field>
-        <Button kind="primary" onClick={start} testId="start-match">Start match</Button>
+        <Button kind="primary" onClick={begin} testId="start-match">Start match</Button>
       </div>
     </Stage>
   )

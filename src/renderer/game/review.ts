@@ -64,6 +64,6 @@ export function fromPgn(pgn: string, version: string): MatchRecord {
     schemaVersion: SAVE_SCHEMA_VERSION, createdWith: version, id: newId('match'), date: new Date().toISOString(), mode: 'import',
     white: player(h.White ?? undefined, h.WhiteElo ?? undefined), black: player(h.Black ?? undefined, h.BlackElo ?? undefined),
     result: (['1-0', '0-1', '1/2-1/2'] as const).find((r) => r === h.Result) ?? '*', reason: (h.Termination && h.Termination !== '?' ? h.Termination : 'Imported game').slice(0, 80),
-    timeControl: '-', ...(fen ? { startFen: fen } : {}), moves: moves.map((m) => ({ san: m.san, uci: m.lan })), activations: []
+    timeControl: '-', ...(fen ? { startFen: fen } : {}), moves: moves.map((m) => ({ san: m.san, uci: m.lan })), activations: [], keep: false
   }
 }

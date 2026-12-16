@@ -4,12 +4,12 @@
 //  - older formats are copied to backups/ before being migrated
 //  - files from a newer StockChess are left untouched
 //  - deleted items go to trash/
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { parseBot, parseCoach, parseMatch, type ParseResult } from '@shared/migrations'
+import { parseBot, parseCoach, parseMatch, parseUnfinished, type ParseResult } from '@shared/migrations'
 import {
   DEFAULT_SETTINGS, SAVE_SCHEMA_VERSION, idSchema, leaderboardSchema, settingsSchema,
-  type Bot, type Coach, type Leaderboard, type MatchRecord, type Settings
+  type Bot, type Coach, type Leaderboard, type MatchRecord, type Settings, type Unfinished
 } from '@shared/schema'
 
 export interface Collections { bots: Bot; coaches: Coach; matches: MatchRecord }
@@ -18,6 +18,8 @@ export const COLLECTIONS: CollectionName[] = ['bots', 'coaches', 'matches']
 
 const PARSERS: { [K in CollectionName]: (raw: unknown) => ParseResult<Collections[K]> } = { bots: parseBot, coaches: parseCoach, matches: parseMatch }
 const MAX_FILE = 5 * 1024 * 1024
+/** Deleted matches stay recoverable this long. Deleted bots and coaches are never removed. */
+const TRASH_MATCH_DAYS = 30
 
 export class Storage {
   /** Problems worth telling the player about. */
@@ -70,6 +72,7 @@ export class Storage {
   save<K extends CollectionName>(name: K, item: unknown): Collections[K] {
     const parsed = PARSERS[name](item)
     if (!parsed.ok) throw new Error(parsed.error)
+    if ('updatedAt' in parsed.value) parsed.value.updatedAt = new Date().toISOString()
     const file = this.fileFor(name, parsed.value.id)
     // Never overwrite something written by a newer version.
     if (existsSync(file)) {
@@ -84,6 +87,21 @@ export class Storage {
   remove(name: CollectionName, id: string): void {
     const file = this.fileFor(name, id)
     if (existsSync(file)) renameSync(file, path.join(this.root, 'trash', `${this.stamp()}-${name}-${id}.json`))
+  }
+
+  /** Enforces the history limits. Removed for good: moving them to the trash would not save space. */
+  pruneMatches(ids: string[]): void {
+    for (const id of ids) { const file = this.fileFor('matches', id); if (existsSync(file)) unlinkSync(file) }
+    if (ids.length) this.log(`history limit: removed ${ids.length} old matches`)
+  }
+
+  /** Empties matches, and only matches, that were deleted more than 30 days ago. */
+  cleanTrash(now = Date.now()): void {
+    const dir = path.join(this.root, 'trash')
+    for (const f of readdirSync(dir)) {
+      const t = /^(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-\d+Z-(?:matches-|unfinished)/.exec(f)
+      if (t && now - Date.parse(`${t[1]}T${t[2]}:${t[3]}:${t[4]}Z`) > TRASH_MATCH_DAYS * 86_400_000) unlinkSync(path.join(dir, f))
+    }
   }
 
   private fileFor(name: CollectionName, id: string): string {
@@ -121,6 +139,35 @@ export class Storage {
   }
   saveLeaderboard(l: unknown): void {
     this.writeJson(path.join(this.root, 'leaderboard.json'), { schemaVersion: SAVE_SCHEMA_VERSION, bots: leaderboardSchema.parse(l) })
+  }
+
+  // ---------- unfinished match ----------
+  private get unfinishedFile(): string { return path.join(this.root, 'unfinished.json') }
+  unfinished(): Unfinished | null {
+    const file = this.unfinishedFile
+    if (!existsSync(file)) return null
+    let raw: unknown
+    try { raw = JSON.parse(readFileSync(file, 'utf8')) } catch (e) { this.quarantine(file, String(e)); return null }
+    const parsed = parseUnfinished(raw)
+    if (parsed.ok) return parsed.value
+    if (parsed.reason === 'future') this.warnings.push('Your unfinished match was saved by a newer StockChess. It was left untouched.')
+    else this.quarantine(file, parsed.error)
+    return null
+  }
+  saveUnfinished(u: unknown): void {
+    const parsed = parseUnfinished(u)
+    if (!parsed.ok) throw new Error(parsed.error)
+    if (existsSync(this.unfinishedFile)) {
+      let old: unknown = null
+      try { old = JSON.parse(readFileSync(this.unfinishedFile, 'utf8')) } catch { /* replaced below */ }
+      const e = old === null ? null : parseUnfinished(old)
+      // Keep a newer version's match instead of replacing it.
+      if (e && !e.ok && e.reason === 'future') renameSync(this.unfinishedFile, path.join(this.root, 'backups', `${this.stamp()}-unfinished.json`))
+    }
+    this.writeJson(this.unfinishedFile, parsed.value)
+  }
+  clearUnfinished(): void {
+    if (existsSync(this.unfinishedFile)) renameSync(this.unfinishedFile, path.join(this.root, 'trash', `${this.stamp()}-unfinished.json`))
   }
 
   static readImport(file: string, size: number): unknown {
