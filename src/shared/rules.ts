@@ -74,6 +74,8 @@ export interface RuleActivation {
   eloBefore: number
   eloAfter: number
   unrestricted: boolean
+  /** Already unrestricted before, so a rating change makes no visible difference. */
+  wasUnrestricted: boolean
   cinematic: AbilityRule['cinematic']
   says: string[]
 }
@@ -208,12 +210,12 @@ export function processEvents(bot: Bot, prev: AbilityState, events: GameEvent[],
   if (expired.length) {
     // Report once per rule even if several of its effects end together.
     for (const ruleId of new Set(expired.map((e) => e.ruleId))) {
-      const before = effective(bot, state).elo
+      const before = effective(bot, state)
       state = { ...state, effects: state.effects.filter((e) => e.ruleId !== ruleId || !expired.includes(e)) }
       const after = effective(bot, state)
       log.push({
         kind: 'expired', ruleId, ruleName: rules.get(ruleId)?.name ?? 'Ability',
-        eloBefore: before, eloAfter: after.elo, unrestricted: after.unrestricted, cinematic: 'none', says: []
+        eloBefore: before.elo, eloAfter: after.elo, unrestricted: after.unrestricted, wasUnrestricted: before.unrestricted, cinematic: 'none', says: []
       })
     }
     state.effects = kept
@@ -270,7 +272,7 @@ export function processEvents(bot: Bot, prev: AbilityState, events: GameEvent[],
     const after = effective(bot, state)
     log.push({
       kind: 'activated', ruleId: rule.id, ruleName: rule.name, eloBefore: before.elo, eloAfter: after.elo,
-      unrestricted: after.unrestricted, cinematic: rule.cinematic, says
+      unrestricted: after.unrestricted, wasUnrestricted: before.unrestricted, cinematic: rule.cinematic, says
     })
   }
   return { state, log }

@@ -452,7 +452,8 @@ export class Match {
     let spoke = false
     for (const a of log) {
       this.activations = [...this.activations, {
-        side: c, ruleId: a.ruleId, ruleName: a.ruleName, ply: this.moves.length + (events.some((e) => e.type === 'botMoved' || e.type === 'capture' || e.type === 'check') ? 1 : 0),
+        // Move and turn-start events belong to the move being made, which is not in the list yet.
+        side: c, ruleId: a.ruleId, ruleName: a.ruleName, ply: this.moves.length + (events.some((e) => e.type === 'botMoved' || e.type === 'capture' || e.type === 'check' || e.type === 'promotion' || e.type === 'castling' || e.type === 'turnStart') ? 1 : 0),
         eloBefore: a.eloBefore, eloAfter: a.eloAfter, unrestricted: a.unrestricted, kind: a.kind
       }]
       this.signal({ type: 'notification', note: { id: ++this.seq, side: c, name: bot.name, avatar: effective(bot, state).avatar, activation: a } })

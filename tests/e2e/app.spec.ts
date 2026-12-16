@@ -181,6 +181,40 @@ test('a bot battle runs, is recorded, and can be analysed', async () => {
   await back(); await back()
 })
 
+test('a tournament plays every pairing and crowns a result', async () => {
+  test.setTimeout(400_000)
+  await menu('Bot vs Bot')
+  await page.getByRole('radio', { name: 'Tournament' }).click()
+  await page.locator('.bot-card', { hasText: 'Sleeping Dragon' }).click()
+  await page.getByTestId('start-battle').click()
+  await page.getByRole('radio', { name: 'Max' }).click()
+  await expect(page.locator('.game-right .opening')).toContainText(/wins the tournament|Shared first place/, { timeout: 380_000 })
+  await page.waitForTimeout(300)
+  await shot('tournament')
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await back()
+})
+
+test('as Black with a clock, the bot opens and the board is turned', async () => {
+  await menu('Play')
+  await page.getByRole('radio', { name: /The Mirror/ }).click()
+  await page.getByRole('radio', { name: 'Black' }).click()
+  await page.getByRole('radio', { name: '5+0' }).click()
+  await page.waitForTimeout(300)
+  await shot('play-black')
+  await page.getByTestId('start-match').click()
+  await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(1)
+  // e7 to e5 on a turned board
+  const b = (await page.getByTestId('board').boundingBox())!
+  const at = (f: number, r: number) => [b.x + ((7 - f + 0.5) * b.width) / 8, b.y + ((r - 0.5) * b.height) / 8] as const
+  await page.mouse.click(...at(4, 7)); await page.mouse.click(...at(4, 5))
+  await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(3)
+  await expect(page.locator('.clock')).toHaveCount(2)
+  await shot('game-black')
+  await page.getByRole('button', { name: 'Leave' }).click()
+  await page.getByTestId('confirm-yes').click()
+})
+
 test('coaches and settings work, and everything survives a restart', async () => {
   await menu('Coaches')
   await page.waitForTimeout(400)

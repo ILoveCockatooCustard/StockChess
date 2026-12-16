@@ -62,7 +62,7 @@ export class UciEngine {
 
   private teardown(proc: ChildProcessWithoutNullStreams, e: Error): void {
     if (this.proc !== proc) return
-    this.log(`engine down: ${e.message}`)
+    if (e.message !== 'disposed') this.log(`engine down: ${e.message}`)
     this.proc = null
     this.ready = null
     this.buffer = ''

@@ -77,9 +77,11 @@ export function Fighter({ side, config, view, showClock = true, abilities }: { s
           <h3>{bot ? bot.name : config.kind === 'human' ? config.name : ''}</h3>
           {bot ? <EloReadout bot={bot} view={view} side={side} abilities={abilities} /> : <small>{side === 'w' ? 'White' : 'Black'}</small>}
         </div>
+      </div>
+      <div className="fighter-row">
+        <Captured moves={view.moves} by={side} />
         {showClock && view.clocks && <Clock ms={view.clocks[side]} active={view.turn === side && view.status === 'playing'} />}
       </div>
-      <Captured moves={view.moves} by={side} />
       {groups.length > 0 && <ul className="effects" aria-label="Active abilities">{groups.map((g) => <li key={g.id}><span>{g.name}{g.count > 1 ? ` ×${g.count}` : ''}</span><em>{g.left}</em></li>)}</ul>}
       {speech && <p key={speech.id} className="speech">{speech.text}</p>}
     </div>
@@ -126,7 +128,8 @@ export function AbilityFeed({ match, muted }: { match: Match; muted?: boolean })
     const off = match.onSignal((s) => {
       if (s.type !== 'notification') return
       const { note } = s; const a = note.activation
-      if (a.kind === 'activated' && a.cinematic === 'awakening' && quality !== 'off') {
+      if (a.unrestricted && a.wasUnrestricted) return
+      if (a.kind === 'activated' && a.cinematic === 'awakening' && quality !== 'off' && !muted) {
         setAwakening(note); if (!muted) audio.play('awaken'); later(() => setAwakening(null), 2800)
         return
       }

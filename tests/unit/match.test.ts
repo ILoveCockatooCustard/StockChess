@@ -138,6 +138,7 @@ describe('match', () => {
     m.resume()
     await until(() => e.pending.length === 1)
     expect(m.getView().effective.b?.elo).toBe(1900)
+    expect(m.getView().activations.map((a) => a.ply)).toEqual([2]) // Black's first move
     expect(m.getView().moves[0].cls).toBeDefined()
   })
 
