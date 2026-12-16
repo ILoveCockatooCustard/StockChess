@@ -306,6 +306,13 @@ test('the ability tester triggers events and asks the real engine', async () => 
   await page.getByRole('tab', { name: 'Voice' }).click()
   await page.waitForTimeout(300)
   await shot('voice')
+  // Build servers have no sound device, so speech is only checked on real computers.
+  const voices = await page.evaluate(() => speechSynthesis.getVoices().filter((v) => v.localService).length)
+  if (voices && !process.env.CI) {
+    await page.evaluate(() => { const w = window as never as { spoken: string[] }; w.spoken = []; const speak = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { u.addEventListener('start', () => w.spoken.push(`${u.voice?.localService} ${u.pitch.toFixed(1)}`)); speak(u) } })
+    await page.getByRole('button', { name: 'Listen' }).click()
+    await expect.poll(() => page.evaluate(() => (window as never as { spoken: string[] }).spoken), { timeout: 10_000 }).toEqual(['true 0.7'])
+  }
   await page.getByRole('tab', { name: /Abilities/ }).click()
   await page.getByLabel('Activation effect').first().selectOption('embers')
   await page.waitForTimeout(250)

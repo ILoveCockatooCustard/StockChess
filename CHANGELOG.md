@@ -17,20 +17,52 @@ All notable changes to StockChess are listed here. The format follows
 - Bot battles with adjustable speed, automatic rematches, tournaments, a leaderboard and an ability history.
 - Match history and full-game analysis with accuracy, move grades, evaluation and Elo graphs, replay, and PGN import and export.
 - Bot and coach sharing through validated JSON files.
-- Cinematic menu, original artwork, synthesised sound and music, five board themes and four piece themes.
-- Settings for audio, display, engine and updates, and this changelog inside the game.
+- First-launch tutorial with working examples of bots and abilities.
+- Ability tester in the bot creator: trigger any event by hand, see what fired and why, and ask Stockfish for moves at the resulting strength.
+- Ability activation sounds, visual effects and colours that you choose for each ability.
+- Optional bot voices through the offline text-to-speech in Windows, with a voice, pitch and speed for each bot.
+- Autosave after every move. Unfinished matches appear as Continue on the main menu, with clocks, abilities and undo intact.
+- Draw offers. Bots answer from a real evaluation and their temperament, and sometimes offer a draw themselves.
+- Player name and avatar.
+- Custom board colours, and custom pieces with three shapes, your own colours and your own pictures. Six board and six piece themes in total.
+- Five music tracks for menus and matches, and separate volumes for music, effects, abilities, interface and voices.
+- Search, filters and sorting for bots and coaches.
+- Match history limits (1,000 matches and 200 bot battles unless changed). Matches marked Keep and imported games are never removed.
+- Title card before each match, screen transitions, capture and victory effects, and a featured rival on the main menu.
+- F3 debug overlay with version, engine, frame rate, processor, memory, Elo, abilities and search data.
+- Credits screen.
+- Cinematic menu, original artwork, and synthesised sound and music.
+- Settings for audio, display, storage, engine and updates, and this changelog inside the game.
 - Safe saving: atomic writes, backups before format changes, quarantine for damaged files, and a trash folder for deleted items.
+
+### Fixed
+
+- Sacrifices and risk tolerance had little or no effect on bots below 1320 Elo.
+- Simulated ratings jumped at 710 Elo, which made the step from 600 to 800 about twice as large as labelled.
+- Thinking time had no effect on bots below 1320 Elo. It now sets their pace, and the bot creator says so.
+- A timeout is now a draw whenever the opponent could not possibly checkmate, not only against a bare king.
+- Long tournaments slowly used more and more memory, because every finished game stayed in memory.
+- Pausing right after a quick reply could lose the grading of an earlier move.
+
+### Changed
+
+- Bot, coach and match files use format 2. Format 1 files are upgraded automatically, and the originals are kept in the backups folder.
 
 ### Security
 
+- Dependencies with known vulnerabilities were updated.
+
 - Sandboxed interface, validated messages between processes, and a strict content security policy.
 - The official Stockfish builds are checked against pinned SHA-256 hashes before packaging.
+- Every release includes the complete source of the Stockfish builds, with the neural networks compiled into them.
 
 ### Known Issues
 
 - Installers are not code-signed yet, so Windows SmartScreen may show a warning.
 - The game can report new versions but cannot install them until releases are signed.
-- Simulated ratings are approximate. See docs/ELO.md for measurements.
-- Threefold repetition and the fifty-move rule end the game automatically. There are no draw offers.
-- Every bot battle is saved to the match history, so long unattended sessions create many entries.
+- Ratings compare bots with each other. They do not match any website or federation. See docs/ELO.md for measurements.
+- Style and deliberate mistakes shift a bot's real strength away from its rating.
+- Threefold repetition and the fifty-move rule end the game automatically.
+- Bot battles and tournaments cannot be resumed after closing the game. Finished games are kept.
+- The debug overlay does not show the memory used by the engine processes.
 - Only Windows x64 is supported for now.

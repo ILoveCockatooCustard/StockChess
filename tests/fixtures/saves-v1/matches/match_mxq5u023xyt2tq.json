@@ -1,0 +1,568 @@
+{
+  "schemaVersion": 1,
+  "createdWith": "0.1.0",
+  "id": "match_mxq5u023xyt2tq",
+  "date": "2026-12-16T13:22:25.611Z",
+  "mode": "battle",
+  "white": {
+    "name": "Stockfish Unleashed",
+    "avatar": "builtin:stockfish",
+    "kind": "bot",
+    "startElo": 3190,
+    "endElo": 3190
+  },
+  "black": {
+    "name": "The Sleeping Dragon",
+    "avatar": "builtin:dragon",
+    "kind": "bot",
+    "startElo": 600,
+    "endElo": 3190
+  },
+  "result": "1-0",
+  "reason": "Checkmate",
+  "timeControl": "-",
+  "moves": [
+    {
+      "san": "e4",
+      "uci": "e2e4",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Nc6",
+      "uci": "b8c6",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "d4",
+      "uci": "d2d4",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "e5",
+      "uci": "e7e5",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "d5",
+      "uci": "d4d5",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Bb4+",
+      "uci": "f8b4",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "c3",
+      "uci": "c2c3",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Qf6",
+      "uci": "d8f6",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "cxb4",
+      "uci": "c3b4",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Nxb4",
+      "uci": "c6b4",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Nc3",
+      "uci": "b1c3",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "a6",
+      "uci": "a7a6",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "a3",
+      "uci": "a2a3",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Rb8",
+      "uci": "a8b8",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Nf3",
+      "uci": "g1f3",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "h5",
+      "uci": "h7h5",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "axb4",
+      "uci": "a3b4",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Kf8",
+      "uci": "e8f8",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Bg5",
+      "uci": "c1g5",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Ke7",
+      "uci": "f8e7",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "d6+",
+      "uci": "d5d6",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Ke8",
+      "uci": "e7e8",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Bxf6",
+      "uci": "g5f6",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Nxf6",
+      "uci": "g8f6",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Nxe5",
+      "uci": "f3e5",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Ng4",
+      "uci": "f6g4",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "dxc7",
+      "uci": "d6c7",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "d5",
+      "uci": "d7d5",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "cxb8=Q",
+      "uci": "c7b8q",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "dxe4",
+      "uci": "d5e4",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Qd7+",
+      "uci": "d1d7",
+      "whiteElo": 3190,
+      "blackElo": 600
+    },
+    {
+      "san": "Kf8",
+      "uci": "e8f8",
+      "whiteElo": 3190,
+      "blackElo": 3190
+    },
+    {
+      "san": "Qxf7#",
+      "uci": "d7f7",
+      "whiteElo": 3190,
+      "blackElo": 3190
+    }
+  ],
+  "activations": [
+    {
+      "side": "b",
+      "ruleId": "awaken",
+      "ruleName": "The Dragon Awakens",
+      "ply": 32,
+      "eloBefore": 600,
+      "eloAfter": 600,
+      "unrestricted": true,
+      "kind": "activated"
+    }
+  ],
+  "analysis": [
+    {
+      "evalAfter": {
+        "cp": 31
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "e2e4",
+      "bestSan": "e4",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 48
+      },
+      "cls": "excellent",
+      "accuracy": 93.2398815144172,
+      "best": "c7c5",
+      "bestSan": "c5",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 48
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "d2d4",
+      "bestSan": "d4",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 57
+      },
+      "cls": "excellent",
+      "accuracy": 96.37824802050551,
+      "best": "d7d5",
+      "bestSan": "d5",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 58
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "d4d5",
+      "bestSan": "d5",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 313
+      },
+      "cls": "blunder",
+      "accuracy": 38.76462955306036,
+      "best": "c6e7",
+      "bestSan": "Nce7",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 323
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "c2c3",
+      "bestSan": "c3",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 558
+      },
+      "cls": "mistake",
+      "accuracy": 58.07094211876127,
+      "best": "b4c5",
+      "bestSan": "Bc5",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 554
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "c3b4",
+      "bestSan": "cxb4",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 565
+      },
+      "cls": "excellent",
+      "accuracy": 98.19186604610898,
+      "best": "f6g6",
+      "bestSan": "Qg6",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 546
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "b1c3",
+      "bestSan": "Nc3",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 625
+      },
+      "cls": "good",
+      "accuracy": 88.51830379048745,
+      "best": "g8e7",
+      "bestSan": "Ne7",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 613
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "a2a3",
+      "bestSan": "a3",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 669
+      },
+      "cls": "excellent",
+      "accuracy": 92.94573029973809,
+      "best": "b4d5",
+      "bestSan": "Nxd5",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 636
+      },
+      "cls": "excellent",
+      "accuracy": 95.92790021122184,
+      "best": "a3b4",
+      "bestSan": "axb4",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 679
+      },
+      "cls": "excellent",
+      "accuracy": 94.8032050464775,
+      "best": "b4c6",
+      "bestSan": "Nc6",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 660
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "a3b4",
+      "bestSan": "axb4",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 722
+      },
+      "cls": "excellent",
+      "accuracy": 93.29609937138878,
+      "best": "d7d6",
+      "bestSan": "d6",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 705
+      },
+      "cls": "excellent",
+      "accuracy": 98.24716093894915,
+      "best": "b4b5",
+      "bestSan": "b5",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 974
+      },
+      "cls": "good",
+      "accuracy": 82.58947950579031,
+      "best": "f6g6",
+      "bestSan": "Qg6",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 963
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "d5d6",
+      "bestSan": "d6+",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 967
+      },
+      "cls": "excellent",
+      "accuracy": 99.82102517873551,
+      "best": "c7d6",
+      "bestSan": "cxd6",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 996
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "g5f6",
+      "bestSan": "Bxf6",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 1018
+      },
+      "cls": "excellent",
+      "accuracy": 99.15285370422893,
+      "best": "g7f6",
+      "bestSan": "gxf6",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 1023
+      },
+      "cls": "excellent",
+      "accuracy": 99.9999,
+      "best": "d6c7",
+      "bestSan": "dxc7",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 1044
+      },
+      "cls": "excellent",
+      "accuracy": 99.26286474518747,
+      "best": "h5h4",
+      "bestSan": "h4",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 1024
+      },
+      "cls": "excellent",
+      "accuracy": 99.2990870477905,
+      "best": "d1d5",
+      "bestSan": "Qd5",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "mate": 5
+      },
+      "cls": "good",
+      "accuracy": 90.36318227920648,
+      "best": "b8a8",
+      "bestSan": "Ra8",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "mate": 4
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "c7b8q",
+      "bestSan": "cxb8=Q",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "mate": 2
+      },
+      "cls": "excellent",
+      "accuracy": 99.9999,
+      "best": "g4e5",
+      "bestSan": "Nxe5",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "mate": 1
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "d1d7",
+      "bestSan": "Qd7+",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "mate": 1
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "e8f8",
+      "bestSan": "Kf8",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "mate": 0.5
+      },
+      "cls": "excellent",
+      "accuracy": 99.9999,
+      "best": "b8c8",
+      "bestSan": "Qbxc8#",
+      "missed": false
+    }
+  ]
+}

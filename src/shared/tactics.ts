@@ -56,11 +56,12 @@ export function mateThreat(fen: string): Move | null {
 
 /** Material the mover risks on the destination square (0 when the move is materially sound). */
 export function sacrificeValue(m: Move): number {
-  const after = new Chess(m.after)
-  const recaptures = after.moves({ verbose: true }).filter((r) => r.to === m.to)
-  if (!recaptures.length) return 0
   const invested = PIECE_VALUE[m.piece] - (m.captured ? PIECE_VALUE[m.captured] : 0)
   if (m.piece === 'k' || invested <= 0) return 0
+  const after = new Chess(m.after)
+  // Only pieces that attack the square can recapture; listing all replies would be slow.
+  const recaptures = after.attackers(m.to, after.turn()).flatMap((square) => after.moves({ square, verbose: true }).filter((r) => r.to === m.to))
+  if (!recaptures.length) return 0
   const cheapest = Math.min(...recaptures.map((r) => PIECE_VALUE[r.piece]))
   const defended = after.isAttacked(m.to, m.color)
   return defended ? Math.max(0, invested - cheapest) : invested

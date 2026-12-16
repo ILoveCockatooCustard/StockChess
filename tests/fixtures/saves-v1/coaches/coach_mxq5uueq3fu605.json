@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "createdWith": "0.1.0",
+  "id": "coach_mxq5uueq3fu605",
+  "name": "Mentor",
+  "avatar": "builtin:owl",
+  "description": "",
+  "personality": "friendly",
+  "difficulty": "beginner",
+  "strictness": 50,
+  "humour": 30,
+  "frequency": 60,
+  "suggestBestMoves": false,
+  "warnHanging": true,
+  "warnMate": true,
+  "explainMistakes": true,
+  "dialogue": {}
+}

@@ -33,10 +33,14 @@ export function toCandidates(lines: EngineLine[]): Candidate[] {
   return c.map((x) => ({ ...x, loss: top - x.score })).sort((a, b) => a.loss - b.loss)
 }
 
-/** Simulated rating parameters. Calibrated by scripts/calibrate.ts; see docs/ELO.md. */
-export function simulatedParams(elo: number): { depth: number; temperature: number } {
+/**
+ * Simulated rating parameters. Calibrated by scripts/calibrate.ts; see docs/ELO.md.
+ * `deepShare` is the share of moves searched to depth 2 instead of 1. Mixing the two
+ * avoids a jump in strength at the rating where a fixed depth would change.
+ */
+export function simulatedParams(elo: number): { deepShare: number; temperature: number } {
   const t = Math.max(0, Math.min(1, (elo - 100) / (NATIVE_ELO_MIN - 100)))
-  return { depth: 1 + Math.round(t), temperature: 40 * Math.pow(10, 0.74 * (1 - t)) }
+  return { deepShare: t, temperature: 38 * Math.pow(10, 0.667 * (1 - t)) }
 }
 
 /** Boltzmann sampling: the more a move loses, the less likely it is. */
@@ -127,18 +131,19 @@ export async function chooseMove(i: ChooseInput): Promise<ChosenMove | null> {
   const enemyKing = chess.findPiece({ type: 'k', color: other(chess.turn()) })[0]
 
   if (eff.elo < NATIVE_ELO_MIN) {
-    const { depth } = simulatedParams(eff.elo)
+    const depth = rng() < simulatedParams(eff.elo).deepShare ? 2 : 1
     const r = await engine.search(role, { ...pos, depth, multipv: 256 })
     if (!r) return null
     if (!r.lines.length) return r.best ? { uci: r.best, source: 'simulated' } : null
     const real = toCandidates(r.lines)
     let cands = real
     if (styled) {
-      // Losses stay real for the severity limit; style only shifts the weighting.
+      // Style shifts the weighting, so a fitting move can become likelier than the engine's
+      // favourite. Moves beyond the severity limit stay excluded.
       const tolerance = styleTolerance(bot)
       cands = real.map((c) => {
         const m = byUci.get(c.uci)
-        return c.loss <= severity && m ? { ...c, loss: Math.max(0, c.loss - Math.max(-tolerance, Math.min(tolerance, styleBonus(m, enemyKing, eff, bot)))) } : c
+        return c.loss <= severity && m ? { ...c, loss: Math.min(severity, c.loss - Math.max(-tolerance, Math.min(tolerance, styleBonus(m, enemyKing, eff, bot)))) } : c
       })
     }
     const pick = pickSimulated(cands, eff.elo, severity, rng)

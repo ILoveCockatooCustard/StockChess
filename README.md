@@ -17,9 +17,11 @@
 
 - **Real Stockfish 17.1.** From 100 Elo to unrestricted strength. Ratings below 1320 are [simulated and labelled](docs/ELO.md).
 - **Opponents that change during the match.** Check Evil Rozman and he loses 200 Elo. Take his queen and he gains 800 for five turns.
-- **Build your own bots** with personality, openings, style, mistakes, dialogue and no-code abilities.
+- **Build your own bots** with personality, openings, style, mistakes, dialogue, a voice and no-code abilities. Try every ability in the built-in tester.
 - **Coaches** from encouraging to evil, whose advice is always based on real evaluations.
 - **Bot battles**, tournaments and a leaderboard.
+- **Autosave.** Close the game at any time and continue later.
+- **Make it yours** with custom boards, pieces, music, name and avatar.
 - **Analysis** with accuracy, move grades, graphs and replay. [How it works](docs/ANALYSIS.md).
 - **Yours.** Offline, free, no account, no tracking. Share bots and coaches as files.
 
@@ -35,6 +37,9 @@ You need 64-bit Windows 10 or later.
 3. Optionally compare the file with `SHA256SUMS.txt`: `Get-FileHash .\StockChess-Setup-v…-x64.exe`
 
 Alpha builds are not code-signed, so Windows may ask you to confirm.
+
+The installer works without administrator rights. The portable version keeps its saves in the same
+place as the installed one, so you can switch between them. Uninstalling keeps your saves.
 
 ## Develop
 
@@ -52,6 +57,10 @@ npm run dev
 | `npm run test:e2e` | Build, then drive the real app |
 | `npm run package:win` | Create the installer and portable version in `release/` |
 | `npm run calibrate` | Measure bot strength by playing matches |
+| `npm run soak -- 30` | Run a tournament for 30 minutes and watch memory use |
+| `npm run engine:source` | Build the source archive for the bundled Stockfish |
+
+Press F3 in the game for the debug overlay. [docs/TESTING.md](docs/TESTING.md) explains what is tested and how.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. See the [roadmap](ROADMAP.md),
 [changelog](CHANGELOG.md) and [security policy](SECURITY.md).
@@ -61,7 +70,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. See the [
 StockChess is free software under the [GNU General Public License v3](LICENSE) or later.
 
 The engine is [Stockfish](https://stockfishchess.org) 17.1 by the Stockfish developers, also under
-GPL v3. Packaged versions include its licence and the matching source code.
+GPL v3. Packaged versions include its licence and the matching source code, and every release comes
+with a complete source archive. [SOURCE.md](engines/stockfish-17.1/SOURCE.md) has the details.
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 StockChess is not affiliated with the Stockfish project. Characters are fictional.

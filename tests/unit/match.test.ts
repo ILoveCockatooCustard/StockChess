@@ -1,41 +1,13 @@
 import { Chess } from 'chess.js'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { EngineApi, EngineRole, SearchRequest, SearchResult } from '@shared/engine-types'
 import { DEFAULT_COACHES } from '@shared/defaults'
-import { BOT_SCHEMA_VERSION, botSchema, matchSchema, ruleSchema, type Bot } from '@shared/schema'
+import { matchSchema, ruleSchema } from '@shared/schema'
 import { Match, type MatchConfig } from '../../src/renderer/game/match'
+import { FakeEngine, makeBot as bot, matchConfig, until } from '../helpers'
 
-/** Engine double. Play searches are answered by hand so tests control the ordering. */
-class FakeEngine implements EngineApi {
-  pending: { role: EngineRole; req: SearchRequest; reply: (r: SearchResult | null) => void }[] = []
-  evals = new Map<string, number>()
-  auto = false
-  /** Simulates an engine that answers even after being told to stop. */
-  ignoreStop = false
-  search(role: EngineRole, req: SearchRequest): Promise<SearchResult | null> {
-    const c = new Chess(req.fen)
-    for (const m of req.moves ?? []) c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] })
-    const first = c.moves({ verbose: true })[0]
-    const result: SearchResult = { best: first?.lan ?? null, depth: 1, lines: first ? [{ multipv: 1, depth: 1, cp: this.evals.get(c.fen().split(' ')[0]) ?? 0, pv: [first.lan] }] : [] }
-    if (role === 'analysis' || this.auto) return Promise.resolve(result)
-    return new Promise((reply) => this.pending.push({ role, req, reply }))
-  }
-  stop(role: EngineRole): void {
-    if (this.ignoreStop) return
-    this.pending = this.pending.filter((p) => { if (p.role === role) { p.reply(null); return false } return true })
-  }
-  answer(uci: string): void { this.pending.shift()!.reply({ best: uci, depth: 1, lines: [{ multipv: 1, depth: 1, cp: 0, pv: [uci] }] }) }
-}
-
-const bot = (o: Partial<Bot> = {}): Bot => botSchema.parse({ schemaVersion: BOT_SCHEMA_VERSION, id: 'b', name: 'Bot', startingElo: 1800, sacrifice: 0, ...o })
-const human = { kind: 'human' as const, name: 'You', avatar: 'builtin:knight' }
-const until = async (f: () => boolean, ms = 4000) => {
-  const t = Date.now()
-  while (!f()) { if (Date.now() - t > ms) throw new Error('timeout'); await new Promise((r) => setTimeout(r, 5)) }
-}
 let match: Match | null = null
 const start = (engine: FakeEngine, o: Partial<MatchConfig> = {}) => {
-  match = new Match({ mode: 'play', white: human, black: { kind: 'bot', bot: bot() }, time: null, abilities: true, undo: 'unlimited', hints: true, maxThinkMs: 1000, speed: 100, appVersion: 'test', ...o }, engine, { rng: () => 0.5 })
+  match = new Match(matchConfig(o), engine, { rng: () => 0.5 })
   match.start()
   return match
 }
@@ -176,6 +148,19 @@ describe('match', () => {
     expect(m.getView()).toMatchObject({ hintsUsed: 1, hint: { from: 'a2' } })
     m.playerMove('e2', 'e4'); m.resign()
     expect(matchSchema.safeParse(m.record()).success).toBe(true)
+  })
+
+  it('starts once, and never after it was disposed', () => {
+    let timers = 0
+    const set = globalThis.setInterval
+    globalThis.setInterval = ((...a: Parameters<typeof set>) => { timers++; return set(...a) }) as typeof set
+    try {
+      const m = start(new FakeEngine()); m.start()
+      expect(timers).toBe(1)
+      m.dispose(); m.start()
+      const unused = new Match(matchConfig(), new FakeEngine()); unused.dispose(); unused.start()
+      expect(timers).toBe(1)
+    } finally { globalThis.setInterval = set }
   })
 
   it('bot battles run to completion unattended', async () => {

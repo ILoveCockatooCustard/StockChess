@@ -5,13 +5,16 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 ## Status
 
-- Version 0.1.0, unreleased. Roadmap milestones 0.1 to 0.7 work and are tested; 0.8 is in progress.
-- Open decisions for the owner: confirm GPL-3.0-or-later, and provide the GitHub address (`repository` in `package.json`, `OWNER` in `README.md`).
+- Version 0.1.0 Alpha, unreleased. The version stays 0.1.0 until the owner says otherwise, however many roadmap items are done.
+- The quality assurance milestone is complete on `feat/v0.1.0-quality`. Nothing is merged, pushed or tagged.
+- GPL-3.0-or-later is confirmed by the owner.
+- Waiting for the owner: the GitHub address (`repository` in `package.json`, `OWNER` in `README.md`), and approval to publish.
 - In-app update installation is deliberately off (`UPDATE_INSTALL_ENABLED`).
 
 ## Commands
 
 `npm run dev`, `npm run check` (lint, types, unit and engine tests), `npm run test:e2e`, `npm run package:win`.
+`npm run calibrate` measures ratings, `npm run soak -- <minutes>` looks for leaks, `npm run engine:source` builds the Stockfish source archive.
 Engine tests are skipped if `npm run engine:fetch` has not been run.
 On the original development PC, Node is in `.tools/node` and Git comes with GitHub Desktop; neither is on PATH.
 
@@ -25,10 +28,12 @@ On the original development PC, Node is in `.tools/node` and Git comes with GitH
 | `src/shared/rules.ts` | Ability engine: immutable state in, new state out |
 | `src/shared/strength.ts` | Chooses a bot's move: unrestricted, native Elo, simulated Elo, errors, style |
 | `src/shared/coach.ts`, `tactics.ts`, `analysis.ts` | Advice, rule-based tactics, grading |
+| `src/shared/draw.ts`, `library.ts` | Draw offers and timeout rule; search, sorting and history limits |
 | `src/main` | Window, validated IPC, engine processes, storage, updates, logs |
 | `src/preload` | The only bridge; implements `StockChessApi` from `src/shared/api.ts` |
 | `src/renderer/game/match.ts` | Match controller for human games and bot battles, free of UI |
-| `src/renderer/screens`, `ui` | React interface |
+| `src/renderer/game/voice.ts`, `audio.ts` | Offline speech; synthesised sound and music |
+| `src/renderer/screens`, `ui` | React interface. `ui/Sandbox.tsx` is the ability tester, `ui/Debug.tsx` the F3 overlay |
 | `engines/<id>/engine.json` | Engine manifest with pinned download hashes |
 
 Three engine roles (`white`, `black`, `analysis`) are separate Stockfish processes. Analysis never runs in an opponent's process.
@@ -41,6 +46,10 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 - **Legal moves only:** all moves go through chess.js, including the engine's.
 - **Never lose player files:** damaged files go to `quarantine/`, deleted ones to `trash/`, old formats to `backups/`. Files from newer versions stay untouched.
 - **Imports are data.** Validate with the schemas. Never evaluate, never render as HTML, no SVG or remote images.
+- **Autosave:** `Match.serialise()` and the `restore` option must cover every piece of match state. Add new state to `unfinishedSchema` and to the resume tests.
+- **History limits** delete only finished matches. Never bots, coaches, imported or kept matches.
+- **Every bot setting must change something real.** `tests/unit/bot-settings.test.ts` fails for a setting without a test.
+- **Voices:** local system voices only. Dialogue never leaves the computer.
 - **Honest labels:** Elo below 1320 is simulated. Advice must come from evaluations or chess rules.
 - Validate every IPC argument in `src/main/index.ts`. FEN and moves are written to the engine's input, so keep their patterns strict.
 
@@ -74,6 +83,8 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 
 - Stockfish is a native process, not WebAssembly: faster, replaceable, and clearly separate.
 - Two Windows builds ship (AVX2, then SSE4.1). The first one that runs is used.
-- `exp(-loss / T)` sampling was calibrated with `scripts/calibrate.ts`; see `docs/ELO.md`.
+- `exp(-loss / T)` sampling was calibrated with `scripts/calibrate.ts`; see `docs/ELO.md`. Repeat the calibration after any change to `strength.ts`.
+- Bots below 1320 mix depth 1 and 2 searches. A fixed switch between them caused a jump in strength.
+- Match history is pruned for good, because moving old matches to the trash would not save space.
 - Built-in bots are code. Editing one saves an override with the same id; reset removes it.
 - TypeScript stays on 6.x until typescript-eslint supports 7.

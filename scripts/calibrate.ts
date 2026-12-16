@@ -1,7 +1,7 @@
 // Plays bots against each other with the real engine to check two things: that the
 // simulated ratings (below 1320) are ordered and join Stockfish's native range, and how
 // far style, deliberate mistakes and thinking time move a bot away from its label.
-// Usage: npm run calibrate -- [games per pairing] [plain | time | style]
+// Usage: npm run calibrate -- [games per pairing] [plain | native | time | style]
 import os from 'node:os'
 import path from 'node:path'
 import { Chess } from 'chess.js'
@@ -58,8 +58,9 @@ async function pairing(a: Player, b: Player): Promise<void> {
   console.log(`${name(a)} vs ${name(b)}: score ${(p * 100).toFixed(1)}%, label gap ${a.elo - b.elo}, measured ${gap(p).toFixed(0)} [${gap(p - 1.96 * se).toFixed(0)}, ${gap(p + 1.96 * se).toFixed(0)}], ${games} games`)
 }
 
-const plain = ([[1319, 1320], [1200, 1320], [1100, 1320], [1200, 1000], [1000, 800], [800, 600], [600, 400], [400, 200], [200, 100], [1500, 1320], [1800, 1500]] as const)
+const plain = ([[1319, 1320], [1200, 1320], [1000, 1320], [1200, 1000], [1000, 800], [800, 600], [600, 400], [400, 200], [200, 100]] as const)
   .map(([a, b]): [Player, Player] => [{ elo: a }, { elo: b }])
+const native: [Player, Player][] = [[{ elo: 1500 }, { elo: 1320 }], [{ elo: 1800 }, { elo: 1500 }]]
 const time: [Player, Player][] = [[{ elo: 1320, label: '600 ms', movetime: 600 }, { elo: 1320, label: '60 ms' }]]
 const style = [1000, 1600].flatMap((elo): [Player, Player][] => [
   [{ elo, label: 'aggressive 90, sacrifices 85, risk 85', bot: { aggressiveness: 90, sacrifice: 85, riskTolerance: 85 } }, { elo }],
@@ -67,7 +68,7 @@ const style = [1000, 1600].flatMap((elo): [Player, Player][] => [
 ])
 
 void (async () => {
-  const sets = { plain, time, style }
+  const sets = { plain, native, time, style }
   for (const [name, pairs] of Object.entries(sets)) if (!filter || filter === name) for (const [a, b] of pairs) await pairing(a, b)
   process.exit(0)
 })()

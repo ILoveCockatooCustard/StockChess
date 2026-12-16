@@ -15,6 +15,7 @@ extraResources:
     to: engines
     filter:
       - "*/engine.json"
+      - "*/SOURCE.md"
       - "*/licence/**"
       - "*/source/**"
       - "*/bin/${platform}-${arch}/**"

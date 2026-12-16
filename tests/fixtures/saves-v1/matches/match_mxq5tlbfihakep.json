@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "createdWith": "0.1.0",
+  "id": "match_mxq5tlbfihakep",
+  "date": "2026-12-16T13:22:06.507Z",
+  "mode": "play",
+  "white": {
+    "name": "You",
+    "avatar": "builtin:knight",
+    "kind": "human"
+  },
+  "black": {
+    "name": "Evil Rozman",
+    "avatar": "builtin:rozman",
+    "kind": "bot",
+    "startElo": 1600,
+    "endElo": 1600
+  },
+  "result": "0-1",
+  "reason": "Resignation",
+  "timeControl": "-",
+  "moves": [
+    {
+      "san": "e4",
+      "uci": "e2e4",
+      "blackElo": 1600
+    },
+    {
+      "san": "c6",
+      "uci": "c7c6",
+      "blackElo": 1600
+    }
+  ],
+  "activations": [],
+  "analysis": [
+    {
+      "evalAfter": {
+        "cp": 33
+      },
+      "cls": "best",
+      "accuracy": 99.9999,
+      "best": "e2e4",
+      "bestSan": "e4",
+      "missed": false
+    },
+    {
+      "evalAfter": {
+        "cp": 41
+      },
+      "cls": "excellent",
+      "accuracy": 96.75935181580957,
+      "best": "c7c5",
+      "bestSan": "c5",
+      "missed": false
+    }
+  ]
+}

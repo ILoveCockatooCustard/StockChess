@@ -8,6 +8,10 @@
   "sourceUrl": "https://github.com/official-stockfish/Stockfish/tree/sf_17.1",
   "eloMin": 1320,
   "eloMax": 3190,
+  "networks": [
+    { "file": "nn-1c0000000000.nnue", "sha256": "1c0000000000a67d629999d932d0c373f7450ce43cd12d0562868f4eaf9ae2ad" },
+    { "file": "nn-37f18f62d772.nnue", "sha256": "37f18f62d772f3107e1d6aaca3898c130c3c86f2ab63e6555fbbca20635a899d" }
+  ],
   "binaries": {
     "win32-x64": [
       {

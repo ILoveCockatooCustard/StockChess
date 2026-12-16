@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-const files = readdirSync('release').filter((f) => f.endsWith('.exe')).sort()
+const files = readdirSync('release').filter((f) => /\.(exe|zip)$/.test(f)).sort()
 if (!files.length) {
   console.error('No packaged files found in release/.')
   process.exit(1)

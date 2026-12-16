@@ -1,7 +1,8 @@
 # Roadmap
 
 A milestone is **done** when its features work and are tested. **Released** means a version was
-published. Nothing has been released yet: the work below is in the 0.1.0 development build.
+published. Nothing has been released yet. All finished work is in the 0.1.0 alpha. The version number
+follows releases, not this table, so 0.1.0 stays the version until the owner decides otherwise.
 
 | Version | Milestone | Status |
 | --- | --- | --- |
@@ -12,23 +13,27 @@ published. Nothing has been released yet: the work below is in the 0.1.0 develop
 | 0.5.0 | Analysis and match history | Done, unreleased |
 | 0.6.0 | Bot battles and tournaments | Done, unreleased |
 | 0.7.0 | Bot and coach sharing (files) | Done, unreleased |
-| 0.8.0 | Themes, audio and advanced customisation | In progress: 5 board themes, 4 piece themes, sound and music work |
-| 0.9.0 | Public beta and performance improvements | Not started |
+| 0.8.0 | Themes, audio and advanced customisation | Done except interface languages, unreleased |
+| 0.9.0 | Public beta and performance improvements | Quality assurance done for the alpha; see below for the rest |
 | 1.0.0 | First stable public release | Not started |
 | 1.1.0+ | Community workshop, campaigns and boss battles | Not started |
 
-## Next: 0.8.0
+## Next: publish 0.1.0 alpha
 
-- Custom board colours and piece sets
-- Player name and avatar
-- Music selection, and separate voices for bots
+- Add the GitHub address, then run the workflows on GitHub for the first time
+- Publish a draft release after the owner approves it
+- Collect feedback from the first players
+
+## Left over from 0.8.0
+
 - Interface language support
 
 ## Needed for 0.9.0
 
 - Code signing, then in-app update installation
-- Profiling on low-end computers
-- Automatic clean-up options for large match histories
+- A test on a real computer without AVX2, and profiling on low-end computers
+- Resuming tournaments after closing the game
+- Engine memory in the debug overlay
 - Linux and macOS builds: add engine builds to `engine.json` and packaging targets
 - Accessibility: play moves from the keyboard, screen reader announcements
 

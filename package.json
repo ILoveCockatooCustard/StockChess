@@ -12,6 +12,7 @@
   },
   "scripts": {
     "engine:fetch": "node scripts/fetch-engine.mjs",
+    "engine:source": "node scripts/engine-source.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
@@ -24,6 +25,7 @@
     "icon": "electron scripts/make-icon.cjs",
     "package:win": "npm run engine:fetch && npm run build && electron-builder --win --x64 --publish never",
     "calibrate": "rolldown scripts/calibrate.ts --platform node --format esm --file out/calibrate.mjs --tsconfig tsconfig.json && node out/calibrate.mjs",
+    "soak": "npm run build && rolldown scripts/soak.ts --platform node --format esm --external @playwright/test --file out/soak.mjs --tsconfig tsconfig.json && node out/soak.mjs",
     "notices": "node scripts/notices.mjs",
     "checksums": "node scripts/checksums.mjs",
     "version:patch": "node scripts/bump-version.mjs patch",
@@ -51,6 +53,11 @@
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "zustand": "^5.1.0"
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
   },
   "dependencies": {
     "electron-updater": "^6.8.11",

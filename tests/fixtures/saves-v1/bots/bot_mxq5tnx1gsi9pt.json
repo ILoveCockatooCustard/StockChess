@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "createdWith": "0.1.0",
+  "id": "bot_mxq5tnx1gsi9pt",
+  "name": "Tester",
+  "avatar": "builtin:robot",
+  "description": "",
+  "startingElo": 1500,
+  "minElo": 100,
+  "maxElo": 3190,
+  "unrestricted": false,
+  "thinkTimeMs": 700,
+  "aggressiveness": 50,
+  "personality": "neutral",
+  "openings": [],
+  "blundersEnabled": true,
+  "blunderProbability": 0,
+  "mistakeProbability": 0,
+  "inaccuracyProbability": 0,
+  "maxSeverity": 900,
+  "riskTolerance": 30,
+  "sacrifice": 10,
+  "dialogue": {},
+  "abilities": [
+    {
+      "id": "rule_mxq5toj2d79wzu",
+      "name": "Ability 1",
+      "enabled": true,
+      "trigger": {
+        "type": "everyTurns",
+        "n": 2
+      },
+      "conditionMode": "AND",
+      "conditions": [],
+      "actions": [
+        {
+          "type": "increaseElo",
+          "value": 250
+        }
+      ],
+      "duration": {
+        "type": "permanent"
+      },
+      "cooldown": 0,
+      "maxActivations": 0,
+      "stacking": "stack",
+      "priority": 50,
+      "cinematic": "none"
+    }
+  ]
+}

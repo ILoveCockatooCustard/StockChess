@@ -121,6 +121,8 @@ export class Match {
   /** First ply at which the next draw offer is allowed. */
   private drawReadyPly = 0
   private readonly restored: boolean
+  /** A match starts once. Starting it again would leave a timer running for ever. */
+  private begun = false
   /** Evaluation follow-ups run strictly in order. */
   private pipeline: Promise<void> = Promise.resolve()
   private viewListeners = new Set<() => void>()
@@ -180,6 +182,8 @@ export class Match {
 
   // ---------- lifecycle ----------
   start(): void {
+    if (this.begun) return
+    this.begun = true
     this.timer = setInterval(this.tick, 100)
     // A restored match waits, paused, until the player resumes it.
     if (this.restored) { this.emit(); return }
@@ -192,6 +196,7 @@ export class Match {
   }
 
   dispose(): void {
+    this.begun = true
     this.gen++
     if (this.timer) clearInterval(this.timer)
     this.timer = null
@@ -717,5 +722,5 @@ function toPosition(r: SearchResult, white: boolean): PositionInfo | null {
   const l = r.lines[0]
   if (!l) return null
   const sign = white ? 1 : -1
-  return { eval: l.mate !== undefined ? { mate: l.mate * sign } : { cp: (l.cp ?? 0) * sign }, pv: l.pv }
+  return { eval: l.mate !== undefined ? { mate: l.mate * sign } : { cp: (l.cp ?? 0) * sign + 0 }, pv: l.pv } // + 0 turns -0 into 0
 }

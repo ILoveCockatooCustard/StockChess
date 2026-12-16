@@ -32,6 +32,7 @@ jobs:
           -c.publish.provider=github
           -c.publish.owner="${GITHUB_REPOSITORY%%/*}"
           -c.publish.repo="${GITHUB_REPOSITORY##*/}"
+      - run: npm run engine:source
       - run: npm run checksums
       - name: Release notes
         shell: bash
@@ -42,6 +43,7 @@ jobs:
           if-no-files-found: error
           path: |
             release/*.exe
+            release/*.zip
             release/*.blockmap
             release/*.yml
             !release/builder-*.yml

@@ -32,16 +32,21 @@ GNU General Public License version 3. It comes with no warranty.
 - Licence and authors: \`engines/stockfish-17.1/licence\`
 - Source code that came with those exact binaries: \`engines/stockfish-17.1/source\`,
   also at https://github.com/official-stockfish/Stockfish/tree/sf_17.1
-- Neural networks embedded in the binaries: \`nn-1c0000000000.nnue\` and
-  \`nn-37f18f62d772.nnue\`, which the Stockfish build downloads from
-  https://tests.stockfishchess.org/nns
+- Exact hashes, neural networks and build instructions: \`engines/stockfish-17.1/SOURCE.md\`
+- Complete source archive, including the networks: \`Stockfish-17.1-source.zip\`, published
+  next to each StockChess release
+
+The networks were trained on data from the Leela Chess Zero project, available under the
+[Open Database License](https://opendatacommons.org/licenses/odbl/odbl-10.txt). Stockfish includes
+\`incbin.h\` by Dale Weiler, released into the public domain under the Unlicense.
 
 StockChess runs Stockfish as a separate program and talks to it over the UCI protocol.
 
 ## Artwork and sound
 
 The logo, chess pieces, avatars and interface were made for StockChess. All sound is
-synthesised at run time. No third-party media is included.
+synthesised at run time. No third-party media is included. Fonts and text-to-speech voices come
+from the player's operating system and are not distributed.
 
 ## Libraries
 

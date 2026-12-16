@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { Chess } from 'chess.js'
+import { Chess, type Move } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { analyseMoves, classify, moveAccuracy, summarise, winPercent } from '@shared/analysis'
 import { coachBeforeMove, coachOnMove } from '@shared/coach'
@@ -11,7 +11,7 @@ import { OPENINGS, bookMove, nameOpening } from '@shared/openings'
 import { effective, initialAbilityState } from '@shared/rules'
 import { BOT_SCHEMA_VERSION, botSchema } from '@shared/schema'
 import { allocateTime, chooseMove, pickError, pickSimulated, toCandidates } from '@shared/strength'
-import { hangingPieces, mateThreat, sacrificeValue } from '@shared/tactics'
+import { hangingPieces, mateThreat, PIECE_VALUE, sacrificeValue } from '@shared/tactics'
 import type { EngineApi, EngineLine, SearchRequest } from '@shared/engine-types'
 import { Storage } from '../../src/main/storage'
 import { parseInfo } from '../../src/main/uci-engine'
@@ -58,6 +58,29 @@ describe('tactics', () => {
     expect(sac && sacrificeValue(sac)).toBe(0)
     const bxf7 = new Chess('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1').moves({ verbose: true }).find((m) => m.san === 'Bxf7+')!
     expect(sacrificeValue(bxf7)).toBeGreaterThan(0)
+  })
+})
+
+describe('sacrifice value', () => {
+  it('gives the same answer as listing every reply, for all moves of random games', () => {
+    const slow = (m: Move): number => {
+      const after = new Chess(m.after)
+      const replies = after.moves({ verbose: true }).filter((r) => r.to === m.to)
+      const invested = PIECE_VALUE[m.piece] - (m.captured ? PIECE_VALUE[m.captured] : 0)
+      if (!replies.length || m.piece === 'k' || invested <= 0) return 0
+      const cheapest = Math.min(...replies.map((r) => PIECE_VALUE[r.piece]))
+      return after.isAttacked(m.to, m.color) ? Math.max(0, invested - cheapest) : invested
+    }
+    const r = seeded(5)
+    for (let g = 0; g < 6; g++) {
+      const c = new Chess()
+      while (!c.isGameOver() && c.history().length < 80) {
+        const moves = c.moves({ verbose: true })
+        const m = moves[Math.floor(r() * moves.length)]
+        for (const x of [m, moves[0], moves[moves.length - 1]]) if (sacrificeValue(x) !== slow(x)) throw new Error(`${c.fen()} ${x.san}`)
+        c.move(m)
+      }
+    }
   })
 })
 

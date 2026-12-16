@@ -69,7 +69,9 @@ function Arena({ plan, onExit }: { plan: Plan; onExit: () => void }) {
   const [speed, setSpeed] = useState(3)
   const [results, setResults] = useState<Finished[]>([])
   const [round, setRound] = useState(0)
-  const [match, setMatch] = useState<Match | null>(null)
+  const [current, setCurrent] = useState<{ match: Match; round: number } | null>(null)
+  // While the next game is being set up, the previous match must not be shown again.
+  const match = current?.round === round ? current.match : null
   const speedRef = useRef(speed)
   const done = plan.kind === 'tournament' && results.length === plan.pairings.length
   const pairing = useMemo<Pairing>(() => {
@@ -105,7 +107,7 @@ function Arena({ plan, onExit }: { plan: Plan; onExit: () => void }) {
       }
       saveLeaderboard(board)
     })
-    setMatch(m)
+    setCurrent({ match: m, round })
     useStore.setState({ live: m })
     return () => { clearTimeout(next); useStore.setState({ live: null }); m.dispose() }
   }, [plan, pairing, round, info])

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "bots": {
+    "stockfish-unleashed": {
+      "name": "Stockfish Unleashed",
+      "avatar": "builtin:stockfish",
+      "wins": 1,
+      "losses": 0,
+      "draws": 0,
+      "activations": 0,
+      "tournamentsWon": 0
+    },
+    "sleeping-dragon": {
+      "name": "The Sleeping Dragon",
+      "avatar": "builtin:dragon",
+      "wins": 1,
+      "losses": 2,
+      "draws": 0,
+      "activations": 3,
+      "tournamentsWon": 0
+    },
+    "berserker": {
+      "name": "The Berserker",
+      "avatar": "builtin:berserker",
+      "wins": 0,
+      "losses": 2,
+      "draws": 0,
+      "activations": 24,
+      "tournamentsWon": 0
+    },
+    "evil-rozman": {
+      "name": "Evil Rozman",
+      "avatar": "builtin:rozman",
+      "wins": 2,
+      "losses": 0,
+      "draws": 0,
+      "activations": 30,
+      "tournamentsWon": 1
+    }
+  }
+}
