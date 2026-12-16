@@ -1,0 +1,48 @@
+appId: io.github.stockchess
+productName: StockChess
+copyright: Copyright © StockChess contributors. GPL-3.0-or-later.
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/main/**
+  - out/preload/**
+  - out/renderer/**
+  - package.json
+asar: true
+extraResources:
+  - from: engines
+    to: engines
+    filter:
+      - "*/engine.json"
+      - "*/licence/**"
+      - "*/source/**"
+      - "*/bin/${platform}-${arch}/**"
+  - CHANGELOG.md
+  - LICENSE
+  - THIRD_PARTY_NOTICES.md
+  - from: build/icon.png
+    to: icon.png
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+nsis:
+  artifactName: StockChess-Setup-v${version}-${arch}.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  license: LICENSE
+portable:
+  artifactName: StockChess-Portable-v${version}-${arch}.${ext}
+# The release workflow supplies owner and repo. Local builds have no update source.
+publish: null

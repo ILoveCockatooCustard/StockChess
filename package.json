@@ -24,6 +24,7 @@
     "icon": "electron scripts/make-icon.cjs",
     "package:win": "npm run engine:fetch && npm run build && electron-builder --win --x64 --publish never",
     "calibrate": "rolldown scripts/calibrate.ts --platform node --format esm --file out/calibrate.mjs --tsconfig tsconfig.json && node out/calibrate.mjs",
+    "notices": "node scripts/notices.mjs",
     "checksums": "node scripts/checksums.mjs",
     "version:patch": "node scripts/bump-version.mjs patch",
     "version:minor": "node scripts/bump-version.mjs minor",
