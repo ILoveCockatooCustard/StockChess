@@ -1,0 +1,62 @@
+// Forward migrations. Each entry upgrades a document from version N to N+1.
+// Never mutate input and never drop user data that cannot be represented.
+import type { ZodType } from 'zod'
+import {
+  BOT_SCHEMA_VERSION, COACH_SCHEMA_VERSION, SAVE_SCHEMA_VERSION,
+  botSchema, coachSchema, matchSchema, newId, type Bot, type Coach, type MatchRecord
+} from './schema'
+
+type Doc = Record<string, unknown>
+type Migration = (doc: Doc) => Doc
+
+const rename = (doc: Doc, from: string, to: string): Doc => {
+  if (!(from in doc) || to in doc) return doc
+  const { [from]: value, ...rest } = doc
+  return { ...rest, [to]: value }
+}
+
+/** v0 = hand-written or pre-release files without a schemaVersion. */
+const botMigrations: Record<number, Migration> = {
+  0: (d) => ({ ...rename(rename(d, 'elo', 'startingElo'), 'rules', 'abilities'), schemaVersion: 1 })
+}
+const coachMigrations: Record<number, Migration> = { 0: (d) => ({ ...d, schemaVersion: 1 }) }
+const matchMigrations: Record<number, Migration> = { 0: (d) => ({ ...d, schemaVersion: 1 }) }
+
+export type ParseResult<T> =
+  | { ok: true; value: T; migratedFrom?: number }
+  | { ok: false; error: string; reason: 'future' | 'invalid' }
+
+function parseVersioned<T>(
+  raw: unknown, current: number, migrations: Record<number, Migration>, schema: ZodType<T>, label: string
+): ParseResult<T> {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+    return { ok: false, reason: 'invalid', error: `This is not a ${label} file.` }
+  let doc = raw as Doc
+  const from = doc.schemaVersion === undefined ? 0 : doc.schemaVersion
+  if (typeof from !== 'number' || !Number.isInteger(from) || from < 0)
+    return { ok: false, reason: 'invalid', error: 'The schemaVersion field is invalid.' }
+  if (from > current)
+    return {
+      ok: false, reason: 'future',
+      error: `This ${label} uses format version ${from}, but this version of StockChess only supports up to ${current}. Update StockChess to use it.`
+    }
+  for (let v = from; v < current; v++) {
+    const step = migrations[v]
+    if (!step) return { ok: false, reason: 'invalid', error: `No migration from ${label} format version ${v}.` }
+    doc = step(doc)
+  }
+  if (doc.id === undefined) doc = { ...doc, id: newId(label) }
+  const parsed = schema.safeParse(doc)
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    return { ok: false, reason: 'invalid', error: `Invalid ${label}: ${issue.path.join('.') || 'file'} — ${issue.message}` }
+  }
+  return { ok: true, value: parsed.data, ...(from < current ? { migratedFrom: from } : {}) }
+}
+
+export const parseBot = (raw: unknown): ParseResult<Bot> =>
+  parseVersioned(raw, BOT_SCHEMA_VERSION, botMigrations, botSchema as ZodType<Bot>, 'bot')
+export const parseCoach = (raw: unknown): ParseResult<Coach> =>
+  parseVersioned(raw, COACH_SCHEMA_VERSION, coachMigrations, coachSchema as ZodType<Coach>, 'coach')
+export const parseMatch = (raw: unknown): ParseResult<MatchRecord> =>
+  parseVersioned(raw, SAVE_SCHEMA_VERSION, matchMigrations, matchSchema as ZodType<MatchRecord>, 'match')

@@ -1,0 +1,25 @@
+{
+  "id": "stockfish-17.1",
+  "name": "Stockfish",
+  "version": "17.1",
+  "protocol": "uci",
+  "licence": "GPL-3.0",
+  "homepage": "https://stockfishchess.org",
+  "sourceUrl": "https://github.com/official-stockfish/Stockfish/tree/sf_17.1",
+  "eloMin": 1320,
+  "eloMax": 3190,
+  "binaries": {
+    "win32-x64": [
+      {
+        "file": "stockfish-windows-x86-64-avx2.exe",
+        "url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-windows-x86-64-avx2.zip",
+        "sha256": "92a77f8d8116b4331696eeb7b232bd03db30d6641a6ce1be1759478b8931d28b"
+      },
+      {
+        "file": "stockfish-windows-x86-64-sse41-popcnt.exe",
+        "url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-windows-x86-64-sse41-popcnt.zip",
+        "sha256": "f249cf71dcbc4de182bb1c55d12024f742718438e165456d2f39cd8d371b6885"
+      }
+    ]
+  }
+}

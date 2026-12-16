@@ -1,0 +1,34 @@
+# Dependencies and local toolchain
+node_modules/
+.tools/
+
+# Build output and installers
+out/
+dist/
+release/
+*.tsbuildinfo
+
+# Engine binaries (fetched by `npm run engine:fetch`, never committed)
+engines/*/bin/
+engines/*/source/
+engines/*/licence/
+
+# Tests
+test-results/
+playwright-report/
+coverage/
+
+# Personal data, secrets, temp files
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+userdata/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json
