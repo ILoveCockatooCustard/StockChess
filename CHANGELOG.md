@@ -41,6 +41,7 @@ All notable changes to StockChess are listed here. The format follows
 - Simulated ratings jumped at 710 Elo, which made the step from 600 to 800 about twice as large as labelled.
 - Thinking time had no effect on bots below 1320 Elo. It now sets their pace, and the bot creator says so.
 - A timeout is now a draw whenever the opponent could not possibly checkmate, not only against a bare king.
+- The installer left a copy of itself, about 240 MB, on the computer even after uninstalling.
 - Long tournaments slowly used more and more memory, because every finished game stayed in memory.
 - Pausing right after a quick reply could lose the grading of an earlier move.
 

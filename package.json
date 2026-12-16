@@ -26,6 +26,7 @@
     "package:win": "npm run engine:fetch && npm run build && electron-builder --win --x64 --publish never",
     "calibrate": "rolldown scripts/calibrate.ts --platform node --format esm --file out/calibrate.mjs --tsconfig tsconfig.json && node out/calibrate.mjs",
     "soak": "npm run build && rolldown scripts/soak.ts --platform node --format esm --external @playwright/test --file out/soak.mjs --tsconfig tsconfig.json && node out/soak.mjs",
+    "smoke": "rolldown scripts/smoke.ts --platform node --format esm --external @playwright/test --file out/smoke.mjs --tsconfig tsconfig.json && node out/smoke.mjs",
     "notices": "node scripts/notices.mjs",
     "checksums": "node scripts/checksums.mjs",
     "version:patch": "node scripts/bump-version.mjs patch",
