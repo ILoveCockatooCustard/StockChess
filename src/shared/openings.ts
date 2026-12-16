@@ -39,13 +39,16 @@ export function bookMove(preferred: string[], history: string[], side: 'w' | 'b'
   return options.length ? options[Math.floor(rng() * options.length)].moves[history.length] : null
 }
 
+/** Openings recognisable before the usual four half-moves. */
+const RECOGNISED_AFTER: Record<string, number> = { english: 1, sicilian: 2, french: 2, 'caro-kann': 2, scandinavian: 2, dutch: 2, bongcloud: 3, 'wayward-queen': 3, 'kings-gambit': 3, vienna: 3 }
+
 /** Name of the opening whose characteristic moves have all been played. */
 export function nameOpening(history: string[]): string | null {
   let best: { name: string; len: number } | null = null
   for (const op of OPENINGS) {
     let len = 0
     while (len < op.moves.length && history[len] === op.moves[len]) len++
-    if (len >= Math.min(op.moves.length, op.id === 'bongcloud' ? 3 : 4) && len > (best?.len ?? 0)) best = { name: op.name, len }
+    if (len >= Math.min(op.moves.length, RECOGNISED_AFTER[op.id] ?? 4) && len > (best?.len ?? 0)) best = { name: op.name, len }
   }
   return best?.name ?? null
 }

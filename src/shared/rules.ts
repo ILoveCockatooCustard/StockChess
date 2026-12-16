@@ -3,7 +3,7 @@
 //
 // Termination: within one batch every rule may activate at most once, including
 // through "activate another ability", so rule chains cannot loop.
-import type { AbilityRule, Action, Bot, Condition, Trigger } from './schema'
+import { ELO_MAX, type AbilityRule, type Action, type Bot, type Condition, type Trigger } from './schema'
 
 export type GameEvent =
   | { type: 'matchStart' }
@@ -81,6 +81,9 @@ export interface RuleActivation {
 export const initialAbilityState = (): AbilityState => ({
   effects: [], seq: 0, botMoves: 0, counts: {}, lastFired: {}, levels: {}
 })
+
+/** Rating for records and graphs: unrestricted play sits at the top of the rated scale. */
+export const shownElo = (e: Effective): number => (e.unrestricted ? ELO_MAX : e.elo)
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 

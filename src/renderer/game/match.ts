@@ -9,8 +9,8 @@ import { toCp, winLoss, classify } from '@shared/analysis'
 import { coachBeforeMove, coachFarewell, coachGreeting, coachOnMove, type CoachMessage } from '@shared/coach'
 import { botLine } from '@shared/dialogue'
 import type { EngineApi, SearchResult } from '@shared/engine-types'
-import { effective, initialAbilityState, processEvents, type AbilityState, type Effective, type GameEvent, type RuleActivation, type RuleContext } from '@shared/rules'
-import { SAVE_SCHEMA_VERSION, newId, type Activation, type Bot, type Coach, type DialogueEvent, type Eval, type MatchRecord, type MoveClass } from '@shared/schema'
+import { effective, initialAbilityState, processEvents, shownElo, type AbilityState, type Effective, type GameEvent, type RuleActivation, type RuleContext } from '@shared/rules'
+import { ELO_MAX, SAVE_SCHEMA_VERSION, newId, type Activation, type Bot, type Coach, type DialogueEvent, type Eval, type MatchRecord, type MoveClass } from '@shared/schema'
 import { allocateTime, chooseMove } from '@shared/strength'
 import { material, other } from '@shared/tactics'
 
@@ -137,6 +137,7 @@ export class Match {
   private role(c: Color): 'white' | 'black' { return c === 'w' ? 'white' : 'black' }
   private human(): Color | null { return COLORS.find((c) => this.side(c).kind === 'human') ?? null }
   private eff(c: Color): Effective | null { const b = this.bot(c); return b ? effective(b, this.abilities[c]) : null }
+  private ratingOf(c: Color): number | undefined { const e = this.eff(c); return e ? shownElo(e) : undefined }
   private elapsedMs(): number { return this.elapsed + (this.elapsedSince === null ? 0 : this.now() - this.elapsedSince) }
   private remaining(c: Color): number | null {
     if (!this.clocks) return null
@@ -256,7 +257,7 @@ export class Match {
 
     const played: PlayedMove = {
       san: m.san, uci: m.lan, from: m.from, to: m.to, color: mover, captured: m.captured, fen: m.after,
-      whiteElo: this.eff('w')?.elo, blackElo: this.eff('b')?.elo
+      whiteElo: this.ratingOf('w'), blackElo: this.ratingOf('b')
     }
     this.moves.push(played)
     this.signal({ type: 'move', move: played, check: this.chess.inCheck() })
@@ -571,7 +572,7 @@ export class Match {
     const info = (c: Color): MatchRecord['white'] => {
       const s = this.side(c)
       if (s.kind === 'human') return { name: s.name, avatar: s.avatar, kind: 'human' }
-      return { name: s.bot.name, avatar: s.bot.avatar, kind: 'bot', startElo: s.bot.startingElo, endElo: this.eff(c)!.elo }
+      return { name: s.bot.name, avatar: s.bot.avatar, kind: 'bot', startElo: s.bot.unrestricted ? ELO_MAX : s.bot.startingElo, endElo: this.ratingOf(c) }
     }
     return {
       schemaVersion: SAVE_SCHEMA_VERSION, createdWith: this.config.appVersion, id: newId('match'), date: new Date().toISOString(),

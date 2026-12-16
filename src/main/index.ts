@@ -165,7 +165,7 @@ function createWindow(): void {
     fullscreen: settings.fullscreen, autoHideMenuBar: true, icon: path.join(resources, app.isPackaged ? 'icon.png' : 'build/icon.png'),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true,
-      devTools: !app.isPackaged, spellcheck: false, backgroundThrottling: false
+      devTools: !app.isPackaged, spellcheck: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required'
     }
   })
   win.once('ready-to-show', () => win?.show())
