@@ -1,0 +1,67 @@
+<div align="center">
+  <img src="docs/images/logo.svg" width="128" alt="StockChess logo">
+  <h1>StockChess</h1>
+  <p>A cinematic desktop chess game where your opponents have tempers, weaknesses and the real Stockfish engine.</p>
+
+  <!-- Replace OWNER when the repository is published. -->
+  [![CI](https://github.com/OWNER/StockChess/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/StockChess/actions/workflows/ci.yml)
+  [![Release](https://img.shields.io/github/v/release/OWNER/StockChess?include_prereleases)](https://github.com/OWNER/StockChess/releases)
+  [![Licence: GPL v3](https://img.shields.io/badge/licence-GPL--3.0-1fa876)](LICENSE)
+</div>
+
+![Main menu](docs/images/menu.png)
+
+> **Alpha.** StockChess is in early development. The game is playable, but expect rough edges.
+
+## Features
+
+- **Real Stockfish 17.1.** From 100 Elo to unrestricted strength. Ratings below 1320 are [simulated and labelled](docs/ELO.md).
+- **Opponents that change during the match.** Check Evil Rozman and he loses 200 Elo. Take his queen and he gains 800 for five turns.
+- **Build your own bots** with personality, openings, style, mistakes, dialogue and no-code abilities.
+- **Coaches** from encouraging to evil, whose advice is always based on real evaluations.
+- **Bot battles**, tournaments and a leaderboard.
+- **Analysis** with accuracy, move grades, graphs and replay. [How it works](docs/ANALYSIS.md).
+- **Yours.** Offline, free, no account, no tracking. Share bots and coaches as files.
+
+![A match against Evil Rozman](docs/images/game.png)
+![The ability builder](docs/images/rules.png)
+
+## Download and install
+
+You need 64-bit Windows 10 or later.
+
+1. Open the [releases page](https://github.com/OWNER/StockChess/releases). No version has been published yet.
+2. Download `StockChess-Setup-v…-x64.exe` to install, or `StockChess-Portable-v…-x64.exe` to run without installing.
+3. Optionally compare the file with `SHA256SUMS.txt`: `Get-FileHash .\StockChess-Setup-v…-x64.exe`
+
+Alpha builds are not code-signed, so Windows may ask you to confirm.
+
+## Develop
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```
+npm install
+npm run engine:fetch
+npm run dev
+```
+
+| Command | Purpose |
+| --- | --- |
+| `npm run check` | Lint, type check, unit and engine tests |
+| `npm run test:e2e` | Build, then drive the real app |
+| `npm run package:win` | Create the installer and portable version in `release/` |
+| `npm run calibrate` | Measure bot strength by playing matches |
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. See the [roadmap](ROADMAP.md),
+[changelog](CHANGELOG.md) and [security policy](SECURITY.md).
+
+## Licence and credits
+
+StockChess is free software under the [GNU General Public License v3](LICENSE) or later.
+
+The engine is [Stockfish](https://stockfishchess.org) 17.1 by the Stockfish developers, also under
+GPL v3. Packaged versions include its licence and the matching source code.
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+StockChess is not affiliated with the Stockfish project. Characters are fictional.
