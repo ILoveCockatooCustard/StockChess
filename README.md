@@ -27,6 +27,7 @@
 
 ![A match against Evil Rozman](docs/images/game.png)
 ![The ability builder](docs/images/rules.png)
+![The ability tester](docs/images/sandbox.png)
 
 ## Download and install
 
