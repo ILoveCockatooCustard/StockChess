@@ -18,9 +18,8 @@ follows releases, not this table.
 | 1.0.0 | First stable public release | Not started |
 | 1.1.0+ | Community workshop, campaigns and boss battles | Not started |
 
-## Next: publish 0.1.0 alpha
+## Next: after the 0.1.0 alpha
 
-- Push the tag and publish the draft release, each after the owner approves it
 - Collect feedback from the first players
 
 ## Left over from 0.8.0

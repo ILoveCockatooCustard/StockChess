@@ -6,7 +6,7 @@ Update the status below, the roadmap and the changelog before finishing one.
 ## Status
 
 - Version 0.1.0 Alpha, the first release. The version changes only when the owner approves a new release, however many roadmap items are done.
-- The release is prepared. Pushing the tag `v0.1.0` and publishing the draft each need the owner's approval.
+- v0.1.0 was published as a prerelease on 17 December 2026. Every new tag and every publication needs the owner's approval.
 - GPL-3.0-or-later is confirmed by the owner.
 - The GitHub address in `package.json` and `README.md` is the live repository. The owner pushes `main` with GitHub Desktop.
 - Commits use the owner's GitHub noreply address, set in this repository's Git config. Never commit with a personal address.
