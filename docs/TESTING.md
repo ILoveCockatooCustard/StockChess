@@ -1,0 +1,36 @@
+# Testing
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Lint, types, unit tests and tests against the real Stockfish |
+| `npm run test:e2e` | Drives the built app with mouse and keyboard. Screenshots go to `test-results/shots` |
+| `npm run smoke -- <StockChess.exe>` | Plays, saves, restarts and resumes in a packaged build |
+| `npm run soak -- 30` | Runs a tournament at full speed for 30 minutes and records memory |
+| `npm run calibrate -- 300` | Measures ratings by playing bots against each other. See [ELO.md](ELO.md) |
+
+## What the audits cover
+
+| Question | Where | How |
+| --- | --- | --- |
+| Are the rules of chess right? | `tests/engine/rules-audit.test.ts`, `tests/unit/chess-rules.test.ts` | Legal moves are compared with Stockfish in tricky positions and random games. Set `AUDIT_GAMES=150` for the full run of about 23,000 positions. Endings, repetition, timeouts and draw offers have their own tests |
+| Do overlapping abilities stay correct? | `tests/unit/overlap.test.ts` | 150 random bots with up to 40 abilities and 60,000 random steps. Limits, stacking, expiry and saved state are checked throughout |
+| Does every bot setting change something? | `tests/unit/bot-settings.test.ts` | One test per setting, trigger and action. The suite fails when a setting has no test |
+| Do old saves still load? | `tests/unit/saves.test.ts` | Uses files written by the first 0.1.0 build |
+| Does the game run without AVX2? | `tests/engine/rules-audit.test.ts` | The fast engine is replaced by a program that Windows stops for an illegal instruction, by a damaged file, and by nothing |
+| Is memory stable? | `scripts/soak.ts` | Reads memory after forced garbage collection |
+
+## Results of the 0.1.0 alpha audit, 16 December 2026
+
+- Memory: 150 tournament games in 15 minutes. The interface used 7.1 MB of script memory in the second quarter of the run and 7.1 MB in the last.
+- Rules: no differences from Stockfish.
+- Installer: installing, reinstalling over an existing copy and uninstalling were tested in silent mode. Saves stay, everything else is removed.
+
+## Not covered by automated tests
+
+Check these by hand before a release:
+
+- the pages of the installer wizard
+- how music, sounds and voices sound
+- a computer whose processor really lacks AVX2
+- more than one monitor, and display scaling other than the developer's
+- update checks against a published release, which need the GitHub repository

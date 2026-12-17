@@ -58,6 +58,7 @@ npm run dev
 | `npm run test:e2e` | Build, then drive the real app |
 | `npm run package:win` | Create the installer and portable version in `release/` |
 | `npm run calibrate` | Measure bot strength by playing matches |
+| `npm run smoke -- <StockChess.exe>` | Play, save and resume in a packaged build |
 | `npm run soak -- 30` | Run a tournament for 30 minutes and watch memory use |
 | `npm run engine:source` | Build the source archive for the bundled Stockfish |
 

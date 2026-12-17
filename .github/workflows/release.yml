@@ -32,6 +32,8 @@ jobs:
           -c.publish.provider=github
           -c.publish.owner="${GITHUB_REPOSITORY%%/*}"
           -c.publish.repo="${GITHUB_REPOSITORY##*/}"
+      - name: Play a few moves in the packaged game
+        run: npm run smoke -- release/win-unpacked/StockChess.exe
       - run: npm run engine:source
       - run: npm run checksums
       - name: Release notes

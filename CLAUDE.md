@@ -71,6 +71,7 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 ## Testing
 
 - Rules, strength, analysis, storage and match changes need unit tests. New screens need an end-to-end path.
+- `docs/TESTING.md` lists the audits and what still needs a person. Run the smoke test on every packaged build.
 - Look at `test-results/shots` after interface changes. Tests once passed with the board colours inverted.
 
 ## Git
