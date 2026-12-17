@@ -32,11 +32,11 @@
 
 You need 64-bit Windows 10 or later.
 
-1. Open the [releases page](https://github.com/ILoveCockatooCustard/StockChess/releases). No version has been published yet.
+1. Open the [releases page](https://github.com/ILoveCockatooCustard/StockChess/releases) and choose the newest version.
 2. Download `StockChess-Setup-v…-x64.exe` to install, or `StockChess-Portable-v…-x64.exe` to run without installing.
 3. Optionally compare the file with `SHA256SUMS.txt`: `Get-FileHash .\StockChess-Setup-v…-x64.exe`
 
-Alpha builds are not code-signed, so Windows may ask you to confirm.
+Alpha builds are not code-signed, so Windows SmartScreen may warn about an unknown publisher. Check the file first (step 3), then choose **More info** and **Run anyway**.
 
 The installer works without administrator rights. The portable version keeps its saves in the same
 place as the installed one, so you can switch between them. Uninstalling keeps your saves.

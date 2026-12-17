@@ -5,10 +5,10 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 ## Status
 
-- Version 0.1.0 Alpha, unreleased. The version stays 0.1.0 until the owner says otherwise, however many roadmap items are done.
-- The quality assurance milestone is merged into local `main`. The owner publishes the repository through GitHub Desktop; nothing is tagged or released.
+- Version 0.1.0 Alpha, the first release. The version changes only when the owner approves a new release, however many roadmap items are done.
+- The release is prepared. Pushing the tag `v0.1.0` and publishing the draft each need the owner's approval.
 - GPL-3.0-or-later is confirmed by the owner.
-- The GitHub address in `package.json` and `README.md` assumes the repository is named StockChess. Waiting for the owner: approval to tag and release.
+- The GitHub address in `package.json` and `README.md` is the live repository. The owner pushes `main` with GitHub Desktop.
 - Commits use the owner's GitHub noreply address, set in this repository's Git config. Never commit with a personal address.
 - In-app update installation is deliberately off (`UPDATE_INSTALL_ENABLED`).
 
@@ -67,7 +67,7 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 - The app version lives only in `package.json`. Show it through `app.getVersion()`.
 - App, engine, bot, coach and save versions are independent.
 - Changing a saved structure: raise its schema version, add a migration step and a test with an old file.
-- Bump the app version for releases, not for edits. Follow `docs/RELEASING.md`.
+- Bump the app version for releases, not for edits, and only with `scripts/bump-version.mjs`. 0.x, alpha, beta and rc versions are published as prereleases. Follow `docs/RELEASING.md`.
 
 ## Testing
 

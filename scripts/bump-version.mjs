@@ -16,6 +16,13 @@ if (!next || !SEMVER.test(next)) {
 }
 
 const changelog = readFileSync('CHANGELOG.md', 'utf8').replace(/\r\n/g, '\n')
+// Versions only go up. The one exception is dating a version that has no changelog section yet.
+const newer = next.localeCompare(current, 'en', { numeric: true })
+const order = next.split('-')[0] === current.split('-')[0] && next.includes('-') !== current.includes('-') ? (current.includes('-') ? 1 : -1) : newer
+if (order < 0 || (order === 0 && changelog.includes(`## [${next}]`))) {
+  console.error(`${next} is not newer than ${current}.`)
+  process.exit(1)
+}
 const match = changelog.match(/## \[Unreleased\]\n([\s\S]*?)(?=\n## \[|$)/)
 if (!match || !match[1].trim()) {
   console.error('CHANGELOG.md has no Unreleased entries. Describe the release first.')

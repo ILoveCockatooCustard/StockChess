@@ -46,6 +46,9 @@ void (async () => {
   await withGame(async (page) => {
     if (await page.getByTestId('tutorial').isVisible()) await page.getByTestId('tutorial-skip').click()
     console.log(await page.getByTestId('version').textContent())
+    const { repoUrl } = await page.evaluate(() => window.stockchess.app.info())
+    console.log(`repository: ${repoUrl}`)
+    if (!repoUrl) throw new Error('the GitHub buttons are off in this build')
     const engine = await page.evaluate(() => window.stockchess.engine.warmUp())
     console.log(`engine: ${engine}`)
     if (expected && engine !== expected) throw new Error(`expected ${expected}`)

@@ -388,6 +388,13 @@ test('coaches and settings work, and everything survives a restart', async () =>
   await page.getByRole('tab', { name: 'Updates' }).click()
   await page.getByRole('button', { name: 'Check for updates' }).click()
   await expect(page.getByTestId('update-state')).toContainText('installed builds')
+  // The links are recorded instead of opened, so no browser starts.
+  await app.evaluate(({ shell }) => { const g = globalThis as { opened?: string[] }; g.opened = []; shell.openExternal = async (u) => { g.opened!.push(u) } })
+  await page.getByRole('tab', { name: 'About' }).click()
+  for (const name of ['GitHub repository', 'Report a bug']) await page.getByRole('button', { name }).click()
+  await page.evaluate(() => window.stockchess.app.openLink('releases'))
+  const repo = (JSON.parse(readFileSync('package.json', 'utf8')) as { repository: string }).repository
+  expect(await app.evaluate(() => (globalThis as { opened?: string[] }).opened)).toEqual([repo, `${repo}/issues/new/choose`, `${repo}/releases`])
   await page.waitForTimeout(400)
   await app.close()
   await launch()

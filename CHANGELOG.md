@@ -6,6 +6,8 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-17
+
 ### Added
 
 - Play against the real Stockfish 17.1, with click or drag moves, clocks, hints, undo, pause, resignation and all standard rules.
@@ -52,7 +54,6 @@ All notable changes to StockChess are listed here. The format follows
 ### Security
 
 - Dependencies with known vulnerabilities were updated.
-
 - Sandboxed interface, validated messages between processes, and a strict content security policy.
 - The official Stockfish builds are checked against pinned SHA-256 hashes before packaging.
 - Every release includes the complete source of the Stockfish builds, with the neural networks compiled into them.
@@ -60,7 +61,7 @@ All notable changes to StockChess are listed here. The format follows
 ### Known Issues
 
 - Installers are not code-signed yet, so Windows SmartScreen may show a warning.
-- The game can report new versions but cannot install them until releases are signed.
+- The game can report new versions but cannot install them until releases are signed. Alphas are reported only on the Beta channel, and the portable version cannot check.
 - Ratings compare bots with each other. They do not match any website or federation. See docs/ELO.md for measurements.
 - Style and deliberate mistakes shift a bot's real strength away from its rating.
 - Threefold repetition and the fifty-move rule end the game automatically.
