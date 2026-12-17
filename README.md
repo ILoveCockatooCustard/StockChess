@@ -3,9 +3,8 @@
   <h1>StockChess</h1>
   <p>A cinematic desktop chess game where your opponents have tempers, weaknesses and the real Stockfish engine.</p>
 
-  <!-- Replace OWNER when the repository is published. -->
-  [![CI](https://github.com/OWNER/StockChess/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/StockChess/actions/workflows/ci.yml)
-  [![Release](https://img.shields.io/github/v/release/OWNER/StockChess?include_prereleases)](https://github.com/OWNER/StockChess/releases)
+  [![CI](https://github.com/ILoveCockatooCustard/StockChess/actions/workflows/ci.yml/badge.svg)](https://github.com/ILoveCockatooCustard/StockChess/actions/workflows/ci.yml)
+  [![Release](https://img.shields.io/github/v/release/ILoveCockatooCustard/StockChess?include_prereleases)](https://github.com/ILoveCockatooCustard/StockChess/releases)
   [![Licence: GPL v3](https://img.shields.io/badge/licence-GPL--3.0-1fa876)](LICENSE)
 </div>
 
@@ -33,7 +32,7 @@
 
 You need 64-bit Windows 10 or later.
 
-1. Open the [releases page](https://github.com/OWNER/StockChess/releases). No version has been published yet.
+1. Open the [releases page](https://github.com/ILoveCockatooCustard/StockChess/releases). No version has been published yet.
 2. Download `StockChess-Setup-v…-x64.exe` to install, or `StockChess-Portable-v…-x64.exe` to run without installing.
 3. Optionally compare the file with `SHA256SUMS.txt`: `Get-FileHash .\StockChess-Setup-v…-x64.exe`
 

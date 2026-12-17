@@ -4,9 +4,9 @@ Nothing here is automatic without a maintainer's approval.
 
 ## Before the first public release
 
-1. Choose the email address for commits. Every commit contains its author's address, and it becomes public with the repository. GitHub offers a private `noreply` address. Changing existing commits rewrites history, so it must happen before the first push.
-2. Add `"repository": "https://github.com/OWNER/StockChess"` to `package.json`. This switches on the GitHub, bug report and update links in the game.
-3. Replace `OWNER` in `README.md`.
+1. Commit with a GitHub `noreply` address. Every commit contains its author's address, and it is public.
+2. Publish the repository as `StockChess`. If the name or owner differs, change the address in `package.json` and `README.md`. The address switches on the GitHub, bug report and update links in the game.
+3. Wait for the CI workflow to pass on `main`.
 4. Enable private vulnerability reporting in the GitHub repository settings.
 
 ## Every release

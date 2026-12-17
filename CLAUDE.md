@@ -6,9 +6,10 @@ Update the status below, the roadmap and the changelog before finishing one.
 ## Status
 
 - Version 0.1.0 Alpha, unreleased. The version stays 0.1.0 until the owner says otherwise, however many roadmap items are done.
-- The quality assurance milestone is complete on `feat/v0.1.0-quality`. Nothing is merged, pushed or tagged.
+- The quality assurance milestone is merged into local `main`. The owner publishes the repository through GitHub Desktop; nothing is tagged or released.
 - GPL-3.0-or-later is confirmed by the owner.
-- Waiting for the owner: the GitHub address (`repository` in `package.json`, `OWNER` in `README.md`), and approval to publish.
+- The GitHub address in `package.json` and `README.md` assumes the repository is named StockChess. Waiting for the owner: approval to tag and release.
+- Commits use the owner's GitHub noreply address, set in this repository's Git config. Never commit with a personal address.
 - In-app update installation is deliberately off (`UPDATE_INSTALL_ENABLED`).
 
 ## Commands

@@ -5,6 +5,7 @@
   "description": "A cinematic desktop chess game powered by the real Stockfish engine.",
   "license": "GPL-3.0-or-later",
   "author": "StockChess contributors",
+  "repository": "https://github.com/ILoveCockatooCustard/StockChess",
   "private": true,
   "main": "out/main/index.js",
   "engines": {

@@ -20,7 +20,7 @@ follows releases, not this table, so 0.1.0 stays the version until the owner dec
 
 ## Next: publish 0.1.0 alpha
 
-- Add the GitHub address, then run the workflows on GitHub for the first time
+- Publish the repository, then run the workflows on GitHub for the first time
 - Publish a draft release after the owner approves it
 - Collect feedback from the first players
 
