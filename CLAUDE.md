@@ -11,7 +11,7 @@ Update the status below, the roadmap and the changelog before finishing one.
 - GPL-3.0-or-later is confirmed by the owner.
 - The GitHub address in `package.json` and `README.md` is the live repository. The owner pushes `main` with GitHub Desktop.
 - Commits use the owner's GitHub noreply address, set in this repository's Git config. Never commit with a personal address.
-- In-game updates install only releases whose `SHA256SUMS.txt` is signed with the owner's key (`docs/RELEASING.md`). The private key lives only on the owner's PC.
+- In-game updates install only releases whose `SHA256SUMS.txt` is signed, together with the exact version, with a key listed in `build/update-public-key.txt` (`docs/RELEASING.md`). The private key lives only on the owner's PC. Never change the signed message format without a new label.
 
 ## Commands
 

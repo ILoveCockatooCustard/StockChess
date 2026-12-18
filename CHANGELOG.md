@@ -11,7 +11,7 @@ All notable changes to StockChess are listed here. The format follows
 ### Added
 
 - In-game updates. StockChess checks for a new version when it starts (you can switch this off), shows the version and release notes, and offers Download update and Install and restart, with progress, speed and errors. It never interrupts a match.
-- Every update is checked against a signature made with the StockChess owner's private key. Unsigned or altered updates are refused and deleted.
+- Every update is checked against a signature made with the StockChess owner's private key. The signature covers the exact version and every downloadable file, so unsigned, altered, replayed and older releases are refused, and a refused file is deleted.
 - The portable version downloads the new portable file and checks it, so you can replace the old one by hand. Saves are shared.
 
 - Opponents are grouped into Classic, Ability and Custom bots on a new character select screen. Each opponent shows a portrait, rating, how the rating is made, difficulty, personality, playing style, a quote and its abilities.

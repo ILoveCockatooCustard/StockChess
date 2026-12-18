@@ -14,20 +14,19 @@ import electronUpdater, { type UpdateInfo } from 'electron-updater'
 import type { UpdateState } from '@shared/api'
 import type { Settings } from '@shared/schema'
 import { failedCheck, NO_RELEASE_CODES, updatePlan } from '@shared/updates'
-import { checkFile, downloadVerified, parseUpdateSource, releaseFileUrl, signedSums, UpdateRefused, type UpdateSource } from './update-verify'
+import {
+  checkFile, checkMetadata, cleanNotes, downloadVerified, installerName, parseKeys, parseUpdateSource, portableName, releaseFileUrl, signedSums, UpdateRefused, updateRefusal, type UpdateSource
+} from './update-verify'
 
-declare const __UPDATE_PUBLIC_KEY__: string
+declare const __UPDATE_PUBLIC_KEYS__: string
+const KEYS = parseKeys(__UPDATE_PUBLIC_KEYS__)
 
 /** Installing is allowed because every update must carry the owner's signature (docs/RELEASING.md). */
 export const UPDATE_INSTALL_ENABLED = true
 
 const OFFLINE = /ENOTFOUND|ERR_INTERNET|ERR_NAME|ETIMEDOUT|ECONN|ERR_NETWORK|ERR_CONNECTION|EAI_AGAIN|socket hang up|aborted/i
-const portableName = (v: string) => `StockChess-Portable-v${v}-x64.exe`
-const notesOf = (info: UpdateInfo): string => {
-  const n = info.releaseNotes
-  // Release notes are shown as plain text, never as HTML.
-  return (typeof n === 'string' ? n : (n ?? []).map((x) => `${x.version}\n${x.note ?? ''}`).join('\n\n')).replace(/<[^>]+>/g, '').trim()
-}
+// Release notes are shown as plain text, never as HTML, and are not covered by the signature.
+const notesOf = (info: UpdateInfo): string => { const n = info.releaseNotes; return cleanNotes(typeof n === 'string' ? n : (n ?? []).map((x) => `${x.version}\n${x.note ?? ''}`).join('\n\n')) }
 
 export class UpdateManager {
   private state: UpdateState = { status: 'idle' }
@@ -80,12 +79,21 @@ export class UpdateManager {
       })
       if (!r?.isUpdateAvailable) { this.info = null; return this.set({ status: 'current' }) }
       this.info = r.updateInfo
-      const version = r.updateInfo.version
-      // The signature is checked before anything large is downloaded.
+      const version = String(r.updateInfo.version)
+      // Version, channel, signature and metadata are all checked before anything large is downloaded.
       let refusal: string | undefined
-      try { this.sums = await signedSums((u, i) => net.fetch(u, i), src, version, __UPDATE_PUBLIC_KEY__) } catch (e) {
+      this.sums = null
+      try {
+        const reason = updateRefusal(app.getVersion(), version, channel)
+        if (reason) throw new UpdateRefused(reason)
+        const sums = await signedSums((u, i) => net.fetch(u, i), src, version, KEYS)
+        const file = r.updateInfo.files?.[0]
+        if (!file || r.updateInfo.files.length !== 1) throw new UpdateRefused(`The update information of version ${version} is not as expected.`)
+        await checkMetadata((u, i) => net.fetch(u, i), src, sums, { version, path: path.basename(new URL(file.url, 'https://x/').pathname), sha512: file.sha512 })
+        this.sums = sums
+      } catch (e) {
         if (!(e instanceof UpdateRefused)) throw e
-        this.sums = null; refusal = e.message; this.log(`update ${version} refused: ${e.message}`)
+        refusal = e.message; this.log(`update ${version} refused: ${e.message}`)
       }
       return this.set({ status: 'available', version, notes: notesOf(r.updateInfo), canInstall: UPDATE_INSTALL_ENABLED && !!this.sums, portable: this.portable, ...(refusal ? { refusal } : {}) })
     } catch (e) {
@@ -112,8 +120,8 @@ export class UpdateManager {
         return this.set({ status: 'downloaded', version, notes, portable: true, file: this.portableFile })
       }
       const files = await electronUpdater.autoUpdater.downloadUpdate()
-      const file = files.find((f) => f.toLowerCase().endsWith('.exe'))
-      const name = path.basename(new URL(this.info.files[0].url, 'https://x/').pathname)
+      const name = installerName(version)
+      const file = files.find((f) => path.basename(f) === name)
       if (!file) throw new Error('The installer is missing after the download.')
       try { await checkFile(file, name, sums) } catch (e) { try { unlinkSync(file) } catch { /* already gone */ } throw e }
       this.installer = { file, name }
@@ -133,7 +141,12 @@ export class UpdateManager {
   async install(): Promise<void> {
     if (this.matchActive) throw new Error('Finish or leave your match before installing the update.')
     if (this.portable || this.state.status !== 'downloaded' || !this.installer || !this.sums) throw new Error('There is no verified update to install.')
-    try { await checkFile(this.installer.file, this.installer.name, this.sums) } catch (e) {
+    // electron-updater runs the file it downloaded. It must be the one that was verified, still unchanged.
+    const runs = (electronUpdater.autoUpdater as unknown as { installerPath: string | null }).installerPath
+    try {
+      if (!runs || path.resolve(runs) !== path.resolve(this.installer.file)) throw new UpdateRefused('The installer to run is not the one that was verified.')
+      await checkFile(this.installer.file, this.installer.name, this.sums)
+    } catch (e) {
       try { unlinkSync(this.installer.file) } catch { /* already gone */ }
       this.installer = null
       this.set({ status: 'error', retry: 'check', message: e instanceof Error ? e.message : String(e) })

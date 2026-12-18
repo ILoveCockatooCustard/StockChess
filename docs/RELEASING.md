@@ -18,7 +18,7 @@ Nothing here is automatic without a maintainer's approval.
 5. **With approval**, create and push the tag: `git tag vX.Y.Z`, then `git push origin vX.Y.Z`.
 6. The Release workflow checks the tag and changelog, tests, packages and creates a **draft** release with the installer, portable version, Stockfish source archive, checksums, licence and notices. Versions below 1.0.0 and alpha, beta and rc versions are marked as prereleases.
 7. Download **every** file of the draft into one empty folder. Install and play a game.
-8. Sign the release on your own computer: `node scripts/sign-release.mjs <folder>`. It checks every file against `SHA256SUMS.txt`, signs that list with your private key, and writes `SHA256SUMS.txt.sig`.
+8. Sign the release on your own computer, from the repository folder: `node scripts/sign-release.mjs <folder>`. It refuses unless every file is listed in `SHA256SUMS.txt`, matches it, and carries the version named in `latest.yml`. Then it signs and writes `SHA256SUMS.txt.sig`.
 9. Upload `SHA256SUMS.txt.sig` to the draft. Without it, the game finds the release but refuses to install it.
 10. **With approval**, publish the draft.
 
@@ -33,22 +33,41 @@ Never move or reuse a published tag. Fix a bad release with a new patch version.
 
 ## How in-game updates are secured
 
-The game installs an update only if it can prove that the owner released it:
+The game installs an update only if it can prove that the owner released that exact version:
 
-1. GitHub Actions builds the release and its update information (`latest.yml`, `SHA256SUMS.txt`). It never has the signing key.
-2. The owner signs `SHA256SUMS.txt` with an Ed25519 key that exists only on their own computer (step 8 above).
-3. The game contains the matching public key, `build/update-public-key.txt`. Before downloading, it checks the signature. After downloading, it checks the file against the signed list, and checks again just before installing.
-4. electron-updater also checks the installer against the SHA-512 in `latest.yml`.
-5. Nothing installs by itself: only **Install and restart**, never during a match. An unsigned, wrongly signed or altered update is refused, and a refused file is deleted.
+1. GitHub Actions builds the release and its update information. `SHA256SUMS.txt` lists every downloadable file: installer, portable version, source archive, `latest.yml` and the block map. Actions never has the signing key.
+2. The owner signs, with an Ed25519 key that exists only on their own computer, these exact bytes: `StockChess update signature 1`, the line `version X.Y.Z`, and `SHA256SUMS.txt` (step 8 above).
+3. The game contains the public keys in `build/update-public-key.txt`. Before downloading anything large, it checks that:
+   - the version is a StockChess version and newer than the installed one; on the Stable channel, test versions are offered only while StockChess is itself in alpha
+   - the signature is valid for that exact version, so an old signed release cannot be offered again under a new number
+   - the signed list covers the installer, the portable file and `latest.yml` for that version
+   - the `latest.yml` that electron-updater read is the signed one, and names the expected installer and SHA-512
+4. electron-updater checks the installer against that SHA-512 while downloading. The game then checks it against the signed list, and again just before installing, and confirms that the file to be run is the file that was checked.
+5. Nothing installs by itself: only **Install and restart**, never during a match, never on quit. A refused file is deleted.
 
-Someone who took over the GitHub account or the release files could not make the game install their file, because they do not have the private key. The game cannot tell whether the key itself was stolen, so protect it.
+Release notes are shown as plain text and are not covered by the signature: for GitHub releases they come from the release page. Treat them as information, not proof.
+
+### What this does not protect against
+
+- **A stolen private key.** Whoever has it can sign updates. Protect it, and follow the rotation steps below if it leaks.
+- **Malware already running as the player.** It could change the installed game directly, so no updater can stop it. The game rechecks the installer immediately before running it, which leaves only a moment in which a file could be swapped.
+- **Old versions.** 0.1.0 has no updater at all.
 
 ### The signing key
 
 - It is at `%USERPROFILE%\.stockchess-signing\update-signing-key.pem`. **Back it up** somewhere private, such as a password manager or an encrypted USB drive. Never commit it, upload it, email it or store it in GitHub secrets.
 - `node scripts/update-keygen.mjs` made it and refuses to replace it.
-- **If it is lost**, installed games can no longer update themselves. Make a new key, and tell players to download the next version by hand.
-- **If it leaks**, make a new key, release a version with the new public key, and tell players. Until they update, someone with the old key could sign a fake update.
+
+### Rotating the key (planned, or after a leak)
+
+1. Make a new key in a new place: `node scripts/update-keygen.mjs %USERPROFILE%\.stockchess-signing\update-signing-key-2.pem`. The script adds the new public key to `build/update-public-key.txt`, so the file lists both.
+2. Release a version with both keys, signed with the **old** key. Installed games accept it, and from then on trust both keys.
+3. Sign later releases with the new key. Once most players have updated, release a version that lists only the new key.
+4. **After a leak**, skip the waiting: release the new-key version as soon as possible, announce it on the releases page, and remove the old key in the release after. Until players update, whoever has the old key could sign a fake update for them.
+
+### Recovering from a lost key
+
+Installed games cannot accept a release signed with a new key unless they already trust it. Make a new key, list only the new key in `build/update-public-key.txt`, and release the next version. Tell players to download and install that version by hand once. In-game updates work again from then on.
 
 ### Windows code signing
 
@@ -56,4 +75,4 @@ The files are not signed with a Windows code-signing certificate, so SmartScreen
 
 ### Testing updates
 
-`node scripts/update-test.mjs` builds two versions under another name, with a throwaway key, and upgrades from one to the other through a local server. It also covers offline, unsigned, wrongly signed, interrupted and altered updates, a match in progress, kept saves, and the portable version. Run it after any change to the updater.
+`node scripts/update-test.mjs` builds two versions under another name, with a throwaway key, and upgrades from one to the other through a local server. It covers offline, unsigned, wrongly signed, replayed and downgraded releases, altered metadata and notes, swapped and interrupted downloads, an installer changed after verification, a match in progress, kept saves, and the portable version. Run it after any change to the updater.

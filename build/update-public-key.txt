@@ -1,1 +1,3 @@
+# Public keys that StockChess accepts for signed updates, one per line. See docs/RELEASING.md.
+# During a key rotation two keys are listed. Never put a private key here.
 MCowBQYDK2VwAyEATAyeNkSkb0TueOaOnQkPY4FIq9QE/GDHYX8LWE1H/To=

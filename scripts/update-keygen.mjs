@@ -2,7 +2,7 @@
 // the public key is written to build/update-public-key.txt and compiled into the game.
 // Usage: node scripts/update-keygen.mjs [private key file]
 import { generateKeyPairSync } from 'node:crypto'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
@@ -19,5 +19,8 @@ const { publicKey, privateKey } = generateKeyPairSync('ed25519')
 mkdirSync(path.dirname(file), { recursive: true })
 writeFileSync(file, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600, flag: 'wx' })
 const pub = publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
-writeFileSync('build/update-public-key.txt', pub + '\n')
-console.log(`Private key: ${file}\nBack it up somewhere safe and private. Never commit or upload it.\nPublic key written to build/update-public-key.txt: ${pub}`)
+// A rotation needs both keys, so a new key is added to an existing list rather than replacing it.
+const list = 'build/update-public-key.txt'
+if (existsSync(list)) appendFileSync(list, `${pub}\n`)
+else writeFileSync(list, `# Public keys that StockChess accepts for signed updates, one per line. See docs/RELEASING.md.\n# During a key rotation two keys are listed. Never put a private key here.\n${pub}\n`)
+console.log(`Private key: ${file}\nBack it up somewhere safe and private. Never commit or upload it.\nPublic key added to build/update-public-key.txt: ${pub}`)
