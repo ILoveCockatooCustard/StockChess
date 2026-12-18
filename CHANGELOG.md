@@ -6,6 +6,8 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 
 - Opponents are grouped into Classic, Ability and Custom bots on a new character select screen. Each opponent shows a portrait, rating, how the rating is made, difficulty, personality, playing style, a quote and its abilities.
