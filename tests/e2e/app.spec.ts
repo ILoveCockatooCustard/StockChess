@@ -457,7 +457,7 @@ test('coaches and settings work, and everything survives a restart', async () =>
   for (const t of ['Display', 'Themes', 'Storage', 'Engine', 'Updates', 'About']) { await page.getByRole('tab', { name: t }).click(); await page.waitForTimeout(100); await shot(`settings-${t.toLowerCase()}`) }
   await page.getByRole('tab', { name: 'Updates' }).click()
   await page.getByRole('button', { name: 'Check for updates' }).click()
-  await expect(page.getByTestId('update-state')).toContainText('installed builds')
+  await expect(page.getByTestId('update-state')).toContainText('packaged builds')
   // The links are recorded instead of opened, so no browser starts.
   await app.evaluate(({ shell }) => { const g = globalThis as { opened?: string[] }; g.opened = []; shell.openExternal = async (u) => { g.opened!.push(u) } })
   await page.getByRole('tab', { name: 'About' }).click()

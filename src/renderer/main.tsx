@@ -1,4 +1,4 @@
-import { Component, useEffect, type ReactNode } from 'react'
+import { Component, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import { audio } from './game/audio'
@@ -31,7 +31,7 @@ function View({ screen }: { screen: Screen }) {
     case 'battle': return <BattleScreen />
     case 'analysis': return <AnalysisScreen matchId={screen.matchId} />
     case 'history': return <HistoryScreen />
-    case 'settings': return <SettingsScreen />
+    case 'settings': return <SettingsScreen tab={screen.tab} />
     case 'changelog': return <ChangelogScreen />
     case 'credits': return <CreditsScreen />
     case 'tutorial': return <TutorialScreen />
@@ -43,13 +43,13 @@ function App() {
   const quality = useStore((s) => s.settings.animationQuality)
   useEffect(() => api.library.onSettings((settings) => { useStore.setState({ settings }); audio.configure(settings) }), [])
 
-  // One quiet check per session, only if the player opted in.
+  useEffect(() => api.updates.onState((update) => useStore.setState({ update })), [])
+  // One check per start, unless the player switched it off. The result appears as a banner, never during a match.
   const ready = screen.name === 'menu'
   useEffect(() => {
-    const { settings, toast } = useStore.getState()
-    if (!ready || !settings.autoCheckUpdates || sessionStorage.getItem('update-checked')) return
+    if (!ready || !useStore.getState().settings.checkUpdatesOnStart || sessionStorage.getItem('update-checked')) return
     sessionStorage.setItem('update-checked', '1')
-    api.updates.check().then((u) => { if (u.status === 'available' && u.version !== settings.skippedVersion) toast(`StockChess ${u.version} is available. See Settings, Updates.`) }, () => {})
+    api.updates.check().catch(() => {})
   }, [ready])
 
   return (
@@ -57,9 +57,27 @@ function App() {
       <Backdrop intense={screen.name === 'menu' || screen.name === 'loading'} />
       <main key={screen.name === 'analysis' ? `analysis-${screen.matchId}` : screen.name} className="screen"><View screen={screen} /></main>
       {quality !== 'off' && <div key={`wipe-${screen.name}`} className="wipe" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 14}ms` }} />)}</div>}
+      <UpdateBanner />
       <Overlays />
       <DebugOverlay />
     </div>
+  )
+}
+
+/** In-game notice of a new version. Hidden in matches and bot battles, so play is never interrupted. */
+function UpdateBanner() {
+  const { update: u, screen, settings, go } = useStore()
+  const [closed, setClosed] = useState('')
+  const version = u.status === 'available' || u.status === 'downloaded' || u.status === 'downloading' ? u.version : ''
+  if (!version || closed === version || version === settings.skippedVersion) return null
+  if (['game', 'battle', 'loading', 'tutorial', 'settings'].includes(screen.name)) return null
+  const text = u.status === 'downloading' ? `Downloading StockChess ${version}: ${u.percent}%` : u.status === 'downloaded' ? `StockChess ${version} is ready to ${u.portable ? 'use' : 'install'}` : `StockChess ${version} is available`
+  return (
+    <aside className="update-banner" data-testid="update-banner" role="status">
+      <strong>{text}</strong>
+      <Button kind="small" onClick={() => go({ name: 'settings', tab: 'Updates' })}>View</Button>
+      <button className="update-close" aria-label="Hide until next start" onClick={() => setClosed(version)}>×</button>
+    </aside>
   )
 }
 

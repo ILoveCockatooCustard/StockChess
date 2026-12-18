@@ -9,9 +9,11 @@ const shared = { '@shared': resolve(import.meta.dirname, 'src/shared') }
 const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { repository?: string | { url: string } }
 const rawRepo = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url
 const repoUrl = rawRepo?.replace(/^git\+/, '').replace(/\.git$/, '') ?? null
+// Public key that release checksums must be signed with (docs/RELEASING.md). Update tests build with a throwaway key.
+const updateKey = readFileSync(process.env.STOCKCHESS_UPDATE_PUBLIC_KEY_FILE ?? resolve(import.meta.dirname, 'build/update-public-key.txt'), 'utf8').trim()
 
 export default defineConfig({
-  main: { resolve: { alias: shared }, define: { __REPO_URL__: JSON.stringify(repoUrl) } },
+  main: { resolve: { alias: shared }, define: { __REPO_URL__: JSON.stringify(repoUrl), __UPDATE_PUBLIC_KEY__: JSON.stringify(updateKey) } },
   preload: { resolve: { alias: shared } },
   renderer: { resolve: { alias: shared }, plugins: [react()] }
 })

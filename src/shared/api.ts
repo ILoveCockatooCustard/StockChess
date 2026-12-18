@@ -32,9 +32,12 @@ export interface DebugInfo {
 export type UpdateState =
   | { status: 'idle' | 'checking' | 'current' | 'offline' }
   | { status: 'unavailable'; reason: string }
-  | { status: 'available' | 'downloaded'; version: string; notes: string; canInstall: boolean }
-  | { status: 'downloading'; version: string; percent: number }
-  | { status: 'error'; message: string }
+  /** canInstall: the release is signed with the owner's key. refusal: why it cannot be installed. */
+  | { status: 'available'; version: string; notes: string; canInstall: boolean; portable: boolean; refusal?: string }
+  | { status: 'downloading'; version: string; percent: number; transferred: number; total: number; bytesPerSecond: number }
+  /** Verified against the signed checksums. For the portable version, ile is the new copy. */
+  | { status: 'downloaded'; version: string; notes: string; portable: boolean; file?: string }
+  | { status: 'error'; message: string; retry?: 'check' | 'download' }
 
 export type LinkTarget = 'repo' | 'issues' | 'releases' | 'stockfish' | 'stockfish-source' | 'licence'
 export type Imported = { type: 'bot'; item: Bot } | { type: 'coach'; item: Coach }
@@ -79,6 +82,10 @@ export interface StockChessApi {
     check(): Promise<UpdateState>
     download(): Promise<UpdateState>
     install(): Promise<void>
+    /** The current state, for a screen that opens later. */
+    state(): Promise<UpdateState>
+    /** Shows a downloaded portable update in Explorer. */
+    reveal(): Promise<void>
     onState(fn: (s: UpdateState) => void): () => void
   }
 }

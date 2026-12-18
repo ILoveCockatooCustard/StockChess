@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { AppInfo, StockChessApi } from '@shared/api'
+import type { AppInfo, StockChessApi, UpdateState } from '@shared/api'
 import { DEFAULT_BOTS, DEFAULT_COACHES } from '@shared/defaults'
 import { expiredMatches } from '@shared/library'
 import { DEFAULT_SETTINGS, newId, type Bot, type Coach, type Leaderboard, type MatchRecord, type Settings, type Unfinished } from '@shared/schema'
@@ -11,7 +11,7 @@ export const api = window.stockchess
 
 export type Screen =
   | { name: 'loading' } | { name: 'menu' } | { name: 'play' } | { name: 'bots' } | { name: 'coaches' } | { name: 'battle' }
-  | { name: 'history' } | { name: 'settings' } | { name: 'changelog' } | { name: 'credits' } | { name: 'tutorial' }
+  | { name: 'history' } | { name: 'settings'; tab?: 'Updates' } | { name: 'changelog' } | { name: 'credits' } | { name: 'tutorial' }
   | { name: 'bot-editor'; bot: Bot; tab?: 'Test' } | { name: 'coach-editor'; coach: Coach }
   | { name: 'game'; config: MatchConfig; evalBar: boolean; key: number; restore?: Unfinished }
   | { name: 'analysis'; matchId?: string }
@@ -31,6 +31,8 @@ interface State {
   toasts: Toast[]
   confirm: Confirm | null
   unfinished: Unfinished | null
+  /** Latest state of the update manager in the main process. */
+  update: UpdateState
   /** The match on screen, for the debug overlay. */
   live: Match | null
   go(screen: Screen): void
@@ -63,7 +65,7 @@ let toastId = 0
 let settingsTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useStore = create<State>((set, get) => ({
-  screen: { name: 'loading' }, info: null, settings: DEFAULT_SETTINGS, savedBots: [], savedCoaches: [], matches: [], leaderboard: {}, toasts: [], confirm: null, unfinished: null, live: null,
+  screen: { name: 'loading' }, info: null, settings: DEFAULT_SETTINGS, savedBots: [], savedCoaches: [], matches: [], leaderboard: {}, toasts: [], confirm: null, unfinished: null, live: null, update: { status: 'idle' },
 
   go: (screen) => {
     void api.app.setMatchActive(screen.name === 'game' || screen.name === 'battle')

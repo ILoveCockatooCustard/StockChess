@@ -180,6 +180,8 @@ function registerIpc(): void {
   handle('updates:check', () => updates.check())
   handle('updates:download', () => updates.download())
   handle('updates:install', () => updates.install())
+  handle('updates:state', () => updates.getState())
+  handle('updates:reveal', () => updates.reveal())
 }
 
 function createWindow(): void {

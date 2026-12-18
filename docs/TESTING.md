@@ -5,6 +5,7 @@
 | `npm run check` | Lint, types, unit tests and tests against the real Stockfish |
 | `npm run test:e2e` | Drives the built app with mouse and keyboard. Screenshots go to `test-results/shots` |
 | `npm run smoke -- <StockChess.exe>` | Plays, saves, restarts and resumes in a packaged build |
+| `node scripts/update-test.mjs` | Builds two versions and upgrades between them through a local server, including refused and interrupted updates. About 15 minutes |
 | `npm run soak -- 30` | Runs a tournament at full speed for 30 minutes and records memory |
 | `npm run calibrate -- 300` | Measures ratings by playing bots against each other. See [ELO.md](ELO.md) |
 

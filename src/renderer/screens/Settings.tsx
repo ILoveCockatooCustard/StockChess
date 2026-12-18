@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { LinkTarget, UpdateState } from '@shared/api'
+import type { LinkTarget } from '@shared/api'
 import { expiredMatches } from '@shared/library'
 import { BOARD_THEMES, MUSIC_TRACKS, PIECE_CODES, PIECE_SHAPES, PIECE_THEMES, RESOLUTIONS, type MusicTrack, type PieceCode, type Settings } from '@shared/schema'
 import type { Color, PieceSymbol } from 'chess.js'
@@ -16,9 +16,9 @@ const TABS = ['Profile', 'Audio', 'Display', 'Themes', 'Storage', 'Engine', 'Upd
 export const MUSIC_NAMES: Record<MusicTrack, string> = { emerald: 'Emerald Hall', midnight: 'Midnight', clockwork: 'Clockwork', march: 'March of the Rooks', embers: 'Embers', none: 'No music' }
 const VOLUMES = [['masterVolume', 'Master volume', ''], ['musicVolume', 'Music volume', ''], ['sfxVolume', 'Sound effects volume', 'Moves, captures and results'], ['abilityVolume', 'Ability volume', 'Activations and awakenings'], ['uiVolume', 'Interface volume', 'Buttons and menus'], ['voiceVolume', 'Voice volume', 'Spoken bot dialogue']] as const
 
-export function SettingsScreen() {
+export function SettingsScreen({ tab: first }: { tab?: 'Updates' }) {
   const { settings: s, updateSettings: set, info, go, toast } = useStore()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Profile')
+  const [tab, setTab] = useState<(typeof TABS)[number]>(first ?? 'Profile')
   const link = (t: LinkTarget) => void api.app.openLink(t).catch((e) => toast(errorText(e), 'error'))
   // Leaving the screen goes back to the menu tune if the match tune was being previewed.
   useEffect(() => () => audio.setScene('menu'), [])
@@ -134,33 +134,47 @@ function StorageTab() {
   )
 }
 
+const size = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`)
+
 function Updates({ noRepo, link }: { noRepo: boolean; link: (t: LinkTarget) => void }) {
-  const { settings: s, updateSettings: set, info, toast } = useStore()
-  const [u, setU] = useState<UpdateState>({ status: 'idle' })
-  useEffect(() => api.updates.onState(setU), [])
+  const { settings: s, updateSettings: set, info, toast, update: u } = useStore()
+  useEffect(() => { void api.updates.state().then((update) => useStore.setState({ update })) }, [])
   const act = (p: Promise<unknown>) => void p.catch((e) => toast(errorText(e), 'error'))
+  const busy = u.status === 'checking' || u.status === 'downloading'
   return (
     <>
       <Field label="Installed version"><strong>{info?.version}</strong></Field>
       <Field label="Channel" hint="Beta includes alpha and beta versions. Until the first stable release, Stable finds them too."><Choice label="Update channel" value={s.updateChannel} onChange={(updateChannel) => set({ updateChannel })} options={[['stable', 'Stable'], ['beta', 'Beta']]} /></Field>
-      <Field label="Check at startup"><Toggle label="Check for updates at startup" value={s.autoCheckUpdates} onChange={(autoCheckUpdates) => set({ autoCheckUpdates })} /></Field>
+      <Field label="Check at startup" hint="Asks GitHub once per start. Nothing about you or your games is sent."><Toggle label="Check for updates at startup" value={s.checkUpdatesOnStart} onChange={(checkUpdatesOnStart) => set({ checkUpdatesOnStart })} /></Field>
       <div className="update-box" data-testid="update-state">
-        {u.status === 'idle' && <p>StockChess only goes online when you check for updates.</p>}
+        {u.status === 'idle' && <p>{s.checkUpdatesOnStart ? 'StockChess has not checked yet.' : 'StockChess only goes online when you check for updates.'}</p>}
         {u.status === 'checking' && <p>Checking…</p>}
         {u.status === 'current' && <p>You have the latest version.</p>}
         {u.status === 'offline' && <p>No internet connection. You can keep playing offline.</p>}
         {u.status === 'unavailable' && <p>{u.reason}</p>}
-        {u.status === 'error' && <p>{u.message}</p>}
-        {u.status === 'downloading' && <><p>Downloading {u.version}</p><div className="loading-bar"><div style={{ width: `${u.percent}%` }} /></div></>}
+        {u.status === 'error' && <><p className="update-error" data-testid="update-error">{u.message}</p>
+          <Button onClick={() => act(u.retry === 'download' ? api.updates.download() : api.updates.check())}>Try again</Button></>}
+        {u.status === 'downloading' && <>
+          <h3>Downloading version {u.version}</h3>
+          <div className="loading-bar" role="progressbar" aria-valuenow={u.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Download progress"><div style={{ width: `${u.percent}%` }} /></div>
+          <p className="muted" data-testid="update-progress">{u.percent}%{u.total ? ` · ${size(u.transferred)} of ${size(u.total)}` : ''}{u.bytesPerSecond ? ` · ${size(u.bytesPerSecond)}/s` : ''}</p>
+          <p className="muted">You can keep playing while it downloads.</p></>}
         {(u.status === 'available' || u.status === 'downloaded') && <>
-          <h3>Version {u.version}{u.version === s.skippedVersion ? ' (skipped)' : ''}</h3><pre>{u.notes || 'No release notes.'}</pre>
-          {!u.canInstall && <p className="notice">Installing from inside the game is switched off until StockChess releases are signed. Download this version from the releases page.</p>}
+          <h3>Version {u.version}{u.version === s.skippedVersion ? ' (skipped)' : ''}</h3>
+          <pre className="update-notes" data-testid="update-notes">{u.notes || 'No release notes.'}</pre>
+          {u.status === 'available' && u.refusal && <p className="notice update-error" data-testid="update-refusal">{u.refusal}</p>}
+          {u.status === 'available' && u.canInstall && <p className="muted">Signed by the StockChess owner. The download is checked against that signature before it is used.</p>}
+          {u.status === 'downloaded' && !u.portable && <p className="muted">Downloaded and verified. Installing closes StockChess for a moment and starts it again. Your bots, coaches, settings and matches are kept.</p>}
+          {u.status === 'downloaded' && u.portable && <p className="muted" data-testid="portable-ready">Downloaded and verified: {u.file}. Close StockChess, then use the new file instead of the old one. Your saves are shared, so nothing is lost.</p>}
           <div className="row wrap">
-            {u.canInstall ? (u.status === 'downloaded' ? <Button kind="primary" onClick={() => act(api.updates.install())}>Install and restart</Button> : <Button kind="primary" onClick={() => act(api.updates.download())}>Download</Button>) : <Button kind="primary" onClick={() => link('releases')}>Open releases page</Button>}
-            <Button onClick={() => set({ skippedVersion: u.version })}>Skip this version</Button>
+            {u.status === 'available' && u.canInstall && <Button kind="primary" testId="update-download" onClick={() => act(api.updates.download())}>{u.portable ? 'Download new portable version' : 'Download update'}</Button>}
+            {u.status === 'available' && !u.canInstall && <Button kind="primary" onClick={() => link('releases')}>Open releases page</Button>}
+            {u.status === 'downloaded' && !u.portable && <Button kind="primary" testId="update-install" onClick={() => act(api.updates.install())}>Install and restart</Button>}
+            {u.status === 'downloaded' && u.portable && <Button kind="primary" onClick={() => act(api.updates.reveal())}>Show file</Button>}
+            {u.status === 'available' && <Button onClick={() => set({ skippedVersion: u.version })}>Skip this version</Button>}
           </div></>}
       </div>
-      <Button disabled={u.status === 'checking' || u.status === 'downloading'} onClick={() => act(api.updates.check().then(setU))}>Check for updates</Button>
+      <Button disabled={busy} testId="update-check" onClick={() => act(api.updates.check())}>Check for updates</Button>
       {noRepo && <p className="notice">This build has no repository address yet, so there is nowhere to look for updates.</p>}
     </>
   )

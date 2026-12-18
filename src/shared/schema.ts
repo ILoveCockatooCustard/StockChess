@@ -249,7 +249,8 @@ export const settingsSchema = z.object({
   maxThinkMs: z.number().int().min(100).max(60_000).default(5000),
   engineId: text(64).default('stockfish-17.1'),
   updateChannel: z.enum(['stable', 'beta']).default('stable'),
-  autoCheckUpdates: z.boolean().default(false),
+  /** Checks GitHub once per start. Replaces autoCheckUpdates, which was off by default and is no longer read. */
+  checkUpdatesOnStart: z.boolean().default(true),
   skippedVersion: text(40).default('')
 })
 export type Settings = z.infer<typeof settingsSchema>

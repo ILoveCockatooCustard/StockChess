@@ -27,7 +27,7 @@ const api: StockChessApi = {
     onSettings: (fn) => subscribe('settings:changed', fn)
   },
   updates: {
-    check: call('updates:check'), download: call('updates:download'), install: call('updates:install'),
+    check: call('updates:check'), download: call('updates:download'), install: call('updates:install'), state: call('updates:state'), reveal: call('updates:reveal'),
     onState: (fn) => subscribe('updates:state', fn)
   }
 }

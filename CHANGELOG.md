@@ -10,6 +10,10 @@ All notable changes to StockChess are listed here. The format follows
 
 ### Added
 
+- In-game updates. StockChess checks for a new version when it starts (you can switch this off), shows the version and release notes, and offers Download update and Install and restart, with progress, speed and errors. It never interrupts a match.
+- Every update is checked against a signature made with the StockChess owner's private key. Unsigned or altered updates are refused and deleted.
+- The portable version downloads the new portable file and checks it, so you can replace the old one by hand. Saves are shared.
+
 - Opponents are grouped into Classic, Ability and Custom bots on a new character select screen. Each opponent shows a portrait, rating, how the rating is made, difficulty, personality, playing style, a quote and its abilities.
 - Eight classic opponents that keep one strength for the whole match: Rookie (400), Scout (800), Ace (1200), Knight (1600), Bishop (2000), Master (2400), Grandmaster (2800) and Stockfish Unleashed. Each has an original avatar, personality, dialogue, voice, openings and playing style.
 - Classic bots in the bot creator: choose a rating, style and personality without setting up any abilities.
@@ -21,6 +25,7 @@ All notable changes to StockChess are listed here. The format follows
 - Stockfish Unleashed is now a classic bot.
 - Bot files use format 3. Format 2 files are upgraded automatically, the originals are kept in the backups folder, and existing bots keep their abilities.
 - Classic bots start at their own rating. Ability and custom bots can still start anywhere between their limits.
+- Checking for updates at startup is now on by default and is a new setting. The old setting was off by default and is no longer read.
 - The opponent screen no longer shows a board preview. Board and piece themes can still be chosen there and previewed in Settings.
 
 ### Fixed
@@ -83,7 +88,7 @@ All notable changes to StockChess are listed here. The format follows
 ### Known Issues
 
 - Installers are not code-signed yet, so Windows SmartScreen may show a warning.
-- The game can report new versions but cannot install them until releases are signed. Alphas are reported only on the Beta channel, and the portable version cannot check.
+- 0.1.0 cannot install updates by itself. Players on 0.1.0 install 0.2.0 by hand once; later versions can update from inside the game.
 - Ratings compare bots with each other. They do not match any website or federation. See docs/ELO.md for measurements.
 - Style and deliberate mistakes shift a bot's real strength away from its rating.
 - Threefold repetition and the fifty-move rule end the game automatically.

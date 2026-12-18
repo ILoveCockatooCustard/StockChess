@@ -22,6 +22,9 @@ coverage/
 .env
 .env.*
 *.pem
+*.key
+*signing-key*
+.stockchess-signing/
 *.pfx
 *.p12
 userdata/

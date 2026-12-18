@@ -11,7 +11,7 @@ Update the status below, the roadmap and the changelog before finishing one.
 - GPL-3.0-or-later is confirmed by the owner.
 - The GitHub address in `package.json` and `README.md` is the live repository. The owner pushes `main` with GitHub Desktop.
 - Commits use the owner's GitHub noreply address, set in this repository's Git config. Never commit with a personal address.
-- In-app update installation is deliberately off (`UPDATE_INSTALL_ENABLED`).
+- In-game updates install only releases whose `SHA256SUMS.txt` is signed with the owner's key (`docs/RELEASING.md`). The private key lives only on the owner's PC.
 
 ## Commands
 
@@ -34,6 +34,7 @@ On the original development PC, Node is in `.tools/node` and Git comes with GitH
 | `src/shared/roster.ts` | Classic, ability and custom categories, difficulty bands, rating labels, favourites |
 | `src/shared/updates.ts` | Which releases an update check looks at, and what a failed check means |
 | `src/main` | Window, validated IPC, engine processes, storage, updates, logs |
+| `src/main/updater.ts`, `update-verify.ts` | electron-updater, signature and checksum checks, portable downloads |
 | `src/preload` | The only bridge; implements `StockChessApi` from `src/shared/api.ts` |
 | `src/renderer/game/match.ts` | Match controller for human games and bot battles, free of UI |
 | `src/renderer/game/voice.ts`, `audio.ts` | Offline speech; synthesised sound and music |
@@ -55,6 +56,7 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 - **Classic bots never change strength.** The schema refuses a classic bot with abilities, and `Match` ignores abilities for one anyway. Classic defaults have no deliberate mistakes, so the label is the whole story.
 - **Categories:** built-in bots are Classic or Ability by their `classic` flag. Everything the player makes or imports is Custom, classic or not.
 - **Every bot setting must change something real.** `tests/unit/bot-settings.test.ts` fails for a setting without a test.
+- **Updates:** never install without a valid signature and matching checksum, never during a match, never on quit. Never put a private key in the repository, in CI or in a test that is committed. Run `scripts/update-test.mjs` after changing the updater.
 - **Voices:** local system voices only. Dialogue never leaves the computer.
 - **Honest labels:** Elo below 1320 is simulated. Advice must come from evaluations or chess rules.
 - Validate every IPC argument in `src/main/index.ts`. FEN and moves are written to the engine's input, so keep their patterns strict.
