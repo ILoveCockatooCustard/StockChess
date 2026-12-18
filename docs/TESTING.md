@@ -27,6 +27,13 @@
 - Rules: no differences from Stockfish.
 - Installer: installing, reinstalling over an existing copy and uninstalling were tested in silent mode. Saves stay, everything else is removed.
 
+## Results of the 0.2.0 release, 18 December 2026
+
+- The draft's files matched GitHub's digests, the licence and notices matched the repository, and the signature was valid for 0.2.0 only, checked by `sign-release.mjs` and by the game's own code.
+- The GitHub-built installer upgraded the owner's installed 0.1.0 in place: uninstall entry and shortcuts updated, saves kept (2 bots, 1 coach, 22 matches), both engines byte-for-byte the official builds. The installed and portable versions passed the smoke test.
+- After publishing, the public files were identical to the ones tested, the signature verified from the public URLs, and the installed game reported that it was up to date.
+- Updating from 0.2.0 to a later version through GitHub has not happened yet. The two-version test covers the same path with a local server.
+
 ## Not covered by automated tests
 
 Check these by hand before a release:

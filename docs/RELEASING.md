@@ -21,6 +21,9 @@ Nothing here is automatic without a maintainer's approval.
 8. Sign the release on your own computer, from the repository folder: `node scripts/sign-release.mjs <folder>`. It refuses unless every file is listed in `SHA256SUMS.txt`, matches it, and carries the version named in `latest.yml`. Then it signs and writes `SHA256SUMS.txt.sig`.
 9. Upload `SHA256SUMS.txt.sig` to the draft. Without it, the game finds the release but refuses to install it.
 10. **With approval**, publish the draft.
+11. From the public release page, without signing in, download the files and run `node scripts/sign-release.mjs --verify <folder>`.
+
+Between pushing a tag and publishing its release, games on the Stable channel may show an update error in Settings, because GitHub lists the tag before its release is public. Publish soon after the draft is checked.
 
 Never move or reuse a published tag. Fix a bad release with a new patch version.
 

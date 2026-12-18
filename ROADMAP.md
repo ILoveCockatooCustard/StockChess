@@ -8,7 +8,7 @@ published. The version number follows releases, not the original plan below.
 | Version | Contents | Status |
 | --- | --- | --- |
 | 0.1.0 alpha | Everything marked done in the original plan | Released on 17 December 2026 |
-| 0.2.0 alpha | Classic, ability and custom bots; eight classic opponents; character select screen with filters and favourites; Stable update channel fix | Done, waiting for the owner's playtest and approval |
+| 0.2.0 alpha | Classic, ability and custom bots; eight classic opponents; character select screen with filters and favourites; signed in-game updates | Released on 18 December 2026 |
 
 ## Original plan
 
@@ -28,8 +28,8 @@ published. The version number follows releases, not the original plan below.
 
 ## Next
 
-- Publish 0.2.0 after the owner approves
-- 0.2.1: while a newer tag has only a draft release, the update check reports an error instead of saying there is no update. GitHub's release feed lists the tag before the release is published
+- Collect feedback on 0.2.0
+- 0.2.1: while a newer tag has only a draft release, the update check in Settings reports an error instead of saying there is no update. GitHub's release feed lists the tag before the release is published. It clears once the release is published, as seen with 0.2.0
 - Collect feedback from players
 
 ## Left over from 0.8.0
