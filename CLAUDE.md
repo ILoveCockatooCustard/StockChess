@@ -7,7 +7,7 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 - Version 0.1.0 Alpha, the first release. The version changes only when the owner approves a new release, however many roadmap items are done.
 - v0.1.0 was published as a prerelease on 17 December 2026. Every new tag and every publication needs the owner's approval.
-- v0.2.0 (opponent categories) is built on `feat/v0.2.0-opponents` for the owner to playtest. Not merged, tagged or published.
+- v0.2.0 is merged into `main` and tagged. The draft prerelease is signed and tested, waiting for the owner's approval to publish.
 - GPL-3.0-or-later is confirmed by the owner.
 - The GitHub address in `package.json` and `README.md` is the live repository. The owner pushes `main` with GitHub Desktop.
 - Commits use the owner's GitHub noreply address, set in this repository's Git config. Never commit with a personal address.

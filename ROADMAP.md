@@ -28,7 +28,8 @@ published. The version number follows releases, not the original plan below.
 
 ## Next
 
-- Playtest 0.2.0, then release it after the owner approves
+- Publish 0.2.0 after the owner approves
+- 0.2.1: while a newer tag has only a draft release, the update check reports an error instead of saying there is no update. GitHub's release feed lists the tag before the release is published
 - Collect feedback from players
 
 ## Left over from 0.8.0
