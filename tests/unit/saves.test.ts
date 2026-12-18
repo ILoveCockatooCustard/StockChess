@@ -23,7 +23,7 @@ describe('version 1 saves', () => {
     for (const [kind, items] of [['bots', bots], ['coaches', coaches], ['matches', matches]] as const) for (const item of items) {
       const old = read(fixture, kind, `${item.id}.json`)
       expect(old.schemaVersion).toBe(1)
-      expect(item).toMatchObject({ ...old, schemaVersion: 2 })
+      expect(item).toMatchObject({ ...old, schemaVersion: kind === 'bots' ? BOT_SCHEMA_VERSION : 2 })
     }
     expect(bots[0]).toMatchObject({ voice: { enabled: true, pitch: 1 }, abilities: [{ sound: 'auto', effect: 'auto', colour: '' }] })
     expect(readdirSync(path.join(dir, 'backups'))).toHaveLength(4)
@@ -103,7 +103,8 @@ describe('library search', () => {
     expect(ids({ filter: 'unrestricted' })).toEqual(['stockfish-unleashed'])
     expect(ids({ filter: 'abilities' })).not.toContain('stockfish-unleashed')
     expect(ids({ sort: 'strong' })[0]).toBe('stockfish-unleashed')
-    expect(ids({ sort: 'weak' })[0]).toBe('sleeping-dragon')
+    expect(ids({ sort: 'weak' })[0]).toBe('classic-rookie')
+    expect(ids({ filter: 'classic' })).toEqual(DEFAULT_BOTS.filter((b) => b.classic).map((b) => b.id))
     expect(ids({ sort: 'recent' })[0]).toBe('mine')
     expect(ids({ sort: 'score' })[0]).toBe('coward')
     expect(ids({})).toEqual(bots.map((b) => b.id))

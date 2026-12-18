@@ -160,12 +160,13 @@ export async function chooseMove(i: ChooseInput): Promise<ChosenMove | null> {
     const base = cands.find((c) => c.uci === native.best)
     const baseMove = byUci.get(native.best)
     if (base && baseMove) {
-      // Compare only with moves of similar strength, so style does not change the rating much.
+      // Style may swap the limiter's move only for one the deeper search rates no better and at most the risk
+      // tolerance worse. Allowing better moves made styled bots about 90 Elo stronger than labelled (docs/ELO.md).
       const tolerance = styleTolerance(bot)
       let best = { uci: base.uci, value: styleBonus(baseMove, enemyKing, eff, bot) }
       for (const c of cands) {
         const m = byUci.get(c.uci)
-        if (!m || Math.abs(c.score - base.score) > tolerance) continue
+        if (!m || c.score > base.score || base.score - c.score > tolerance) continue
         const value = styleBonus(m, enemyKing, eff, bot) + (c.score - base.score) * 0.3
         if (value > best.value + 5) best = { uci: c.uci, value }
       }

@@ -6,6 +6,26 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Opponents are grouped into Classic, Ability and Custom bots on a new character select screen. Each opponent shows a portrait, rating, how the rating is made, difficulty, personality, playing style, a quote and its abilities.
+- Eight classic opponents that keep one strength for the whole match: Rookie (400), Scout (800), Ace (1200), Knight (1600), Bishop (2000), Master (2400), Grandmaster (2800) and Stockfish Unleashed. Each has an original avatar, personality, dialogue, voice, openings and playing style.
+- Classic bots in the bot creator: choose a rating, style and personality without setting up any abilities.
+- Difficulty filters (Beginner, Intermediate, Advanced, Master), favourite bots, and arrow keys and Enter on the opponent screen.
+- A Classic filter in My bots.
+
+### Changed
+
+- Stockfish Unleashed is now a classic bot.
+- Bot files use format 3. Format 2 files are upgraded automatically, the originals are kept in the backups folder, and existing bots keep their abilities.
+- Classic bots start at their own rating. Ability and custom bots can still start anywhere between their limits.
+- The opponent screen no longer shows a board preview. Board and piece themes can still be chosen there and previewed in Settings.
+
+### Fixed
+
+- From 1320 Elo up, a bot's playing style could swap Stockfish's move for a better one, so styled bots played about 90 Elo stronger than labelled. Style now only chooses among moves that are no better, and at most its risk tolerance worse.
+- On the default Stable channel, the update check said it had failed, because StockChess has no stable release yet. Until there is one, Stable also finds alpha versions, and a channel without releases is explained instead of reported as an error.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

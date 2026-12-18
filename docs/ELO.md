@@ -48,16 +48,46 @@ website or federation.** Nobody has tested the bots against rated human players.
 
 ### Settings that move a bot away from its label
 
+Measured again on 18 December 2026, after the style fix described below:
+
 | Change | Games | Effect on strength | 95% interval |
 | --- | --- | --- | --- |
-| Aggressive style (90), sacrifices 85, risk 85, at 1000 | 200 | -12 | -59 to 35 |
-| The same at 1600 | 200 | 9 | -39 to 57 |
-| 10% blunders and 20% mistakes, at 1000 | 200 | -521 | -668 to -439 |
-| The same at 1600 | 200 | -676 | -920 to -555 |
-| Ten times the thinking time, at 1320 | 100 | 17 | -51 to 87 |
+| Aggressive style (90), sacrifices 85, risk 85, at 1000 | 200 | -40 | -88 to 6 |
+| The same at 1600 | 200 | -119 | -173 to -71 |
+| 10% blunders and 20% mistakes, at 1000 | 200 | -443 | -560 to -369 |
+| The same at 1600 | 200 | -727 | -920 to -593 |
+| Ten times the thinking time, at 1320 (17 December) | 100 | 17 | -51 to 87 |
 
-Style has no measurable cost. Deliberate mistakes cost a great deal, and the rating shown for a bot does
-not include them.
+Extreme style costs some strength from 1320 up, because the bot gives up to 0.7 pawns for a move that
+fits its style. Moderate style, as in the classic bots, costs little (see below). Deliberate mistakes
+cost a great deal, and the rating shown for a bot does not include them.
+
+### Classic bots
+
+Each built-in classic bot played a plain bot of the same rating: same rating mode, no style and no
+deliberate mistakes. Openings were left out. 200 games each, 18 December 2026:
+
+| Bot | Rating | Measured difference | 95% interval |
+| --- | --- | --- | --- |
+| Rookie | 400 (simulated) | -47 | -93 to -3 |
+| Scout | 800 (simulated) | -42 | -89 to 4 |
+| Ace | 1200 (simulated) | -14 | -61 to 32 |
+| Knight | 1600 | -60 | -109 to -12 |
+| Bishop | 2000 | 35 | -12 to 83 |
+| Master | 2400 | -2 | -48 to 45 |
+| Grandmaster | 2800 | -56 | -100 to -14 |
+
+Each classic bot plays within about 60 points of a plain bot at its rating. Repeating a run moves a
+result by roughly as much as its interval: Rookie measured -3 in the first run and -47 in the second,
+with no change to how simulated bots choose moves. Stockfish Unleashed was not measured: it has no
+rating to compare.
+
+### Style fix
+
+The first run of this table found Knight, Bishop, Master and Grandmaster 70 to 106 points stronger than
+labelled. From 1320 up, style compared Stockfish's limited move with a deeper search and could replace
+it with a move that the deeper search rated better. Style now only chooses among moves rated no better
+than Stockfish's choice. This also applies to ability and custom bots.
 
 ### History
 
@@ -78,7 +108,8 @@ perfect: a limited engine can still misjudge a position.
 
 Aggressiveness and sacrifices give a bonus to checks, captures, advances, moves towards the enemy
 king and material offers. Risk tolerance limits that bonus to between 12 and 72 centipawns. From 1320 up, a
-styled move replaces the engine's choice only if its evaluation is within that limit. Below 1320, the
+styled move replaces the engine's choice only if it is rated no better than that choice and at most
+that limit worse. Below 1320, the
 bonus makes fitting moves more likely.
 
 ## Abilities

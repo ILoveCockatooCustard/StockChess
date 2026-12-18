@@ -142,7 +142,7 @@ function Updates({ noRepo, link }: { noRepo: boolean; link: (t: LinkTarget) => v
   return (
     <>
       <Field label="Installed version"><strong>{info?.version}</strong></Field>
-      <Field label="Channel" hint="Beta includes prereleases"><Choice label="Update channel" value={s.updateChannel} onChange={(updateChannel) => set({ updateChannel })} options={[['stable', 'Stable'], ['beta', 'Beta']]} /></Field>
+      <Field label="Channel" hint="Beta includes alpha and beta versions. Until the first stable release, Stable finds them too."><Choice label="Update channel" value={s.updateChannel} onChange={(updateChannel) => set({ updateChannel })} options={[['stable', 'Stable'], ['beta', 'Beta']]} /></Field>
       <Field label="Check at startup"><Toggle label="Check for updates at startup" value={s.autoCheckUpdates} onChange={(autoCheckUpdates) => set({ autoCheckUpdates })} /></Field>
       <div className="update-box" data-testid="update-state">
         {u.status === 'idle' && <p>StockChess only goes online when you check for updates.</p>}

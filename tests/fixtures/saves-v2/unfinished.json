@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 2,
+  "createdWith": "0.1.0",
+  "savedAt": "2026-12-18T03:34:38.160Z",
+  "evalBar": true,
+  "human": "w",
+  "player": {
+    "name": "Robin",
+    "avatar": "builtin:knight"
+  },
+  "bot": {
+    "schemaVersion": 2,
+    "createdWith": "0.1.0",
+    "id": "bot_v010custom",
+    "name": "Grumpy Gary",
+    "avatar": "builtin:skull",
+    "description": "Made in 0.1.0",
+    "startingElo": 900,
+    "minElo": 100,
+    "maxElo": 3190,
+    "unrestricted": false,
+    "thinkTimeMs": 700,
+    "aggressiveness": 70,
+    "personality": "arrogant",
+    "openings": [],
+    "blundersEnabled": true,
+    "blunderProbability": 0,
+    "mistakeProbability": 0,
+    "inaccuracyProbability": 0,
+    "maxSeverity": 900,
+    "riskTolerance": 30,
+    "sacrifice": 10,
+    "dialogue": {
+      "greeting": [
+        "Hmph."
+      ]
+    },
+    "abilities": [
+      {
+        "id": "rage",
+        "name": "Rage",
+        "enabled": true,
+        "trigger": {
+          "type": "playerChecks"
+        },
+        "conditionMode": "AND",
+        "conditions": [],
+        "actions": [
+          {
+            "type": "increaseElo",
+            "value": 100
+          }
+        ],
+        "duration": {
+          "type": "permanent"
+        },
+        "cooldown": 0,
+        "maxActivations": 0,
+        "stacking": "stack",
+        "priority": 50,
+        "cinematic": "none",
+        "sound": "auto",
+        "effect": "auto",
+        "colour": ""
+      }
+    ],
+    "voice": {
+      "enabled": true,
+      "name": "",
+      "pitch": 1,
+      "rate": 1
+    },
+    "updatedAt": "2026-12-18T03:34:31.173Z"
+  },
+  "coach": {
+    "schemaVersion": 2,
+    "createdWith": "builtin",
+    "id": "coach-oakley",
+    "name": "Oakley",
+    "avatar": "builtin:owl",
+    "description": "A patient owl who points out danger before it bites.",
+    "personality": "friendly",
+    "difficulty": "beginner",
+    "strictness": 40,
+    "humour": 30,
+    "frequency": 60,
+    "suggestBestMoves": false,
+    "warnHanging": true,
+    "warnMate": true,
+    "explainMistakes": true,
+    "dialogue": {},
+    "updatedAt": ""
+  },
+  "time": null,
+  "abilitiesOn": true,
+  "undo": "unlimited",
+  "hintsOn": true,
+  "moves": [
+    {
+      "uci": "e2e4",
+      "cls": "best",
+      "cp": 38,
+      "blackElo": 900
+    },
+    {
+      "uci": "c7c5",
+      "cls": "excellent",
+      "cp": 36,
+      "blackElo": 900
+    },
+    {
+      "uci": "d2d4",
+      "cls": "excellent",
+      "cp": 27,
+      "blackElo": 900
+    },
+    {
+      "uci": "b8a6",
+      "cls": "inaccuracy",
+      "cp": 121,
+      "blackElo": 900
+    }
+  ],
+  "snapshots": [
+    {
+      "abilities": {
+        "effects": [],
+        "seq": 0,
+        "botMoves": 0,
+        "counts": {},
+        "lastFired": {},
+        "levels": {}
+      },
+      "clocks": null,
+      "streak": {
+        "w": 0,
+        "b": 0
+      },
+      "hints": {
+        "w": 0,
+        "b": 0
+      },
+      "activations": 0,
+      "lastEval": null
+    },
+    {
+      "abilities": {
+        "effects": [],
+        "seq": 0,
+        "botMoves": 0,
+        "counts": {},
+        "lastFired": {},
+        "levels": {}
+      },
+      "clocks": null,
+      "streak": {
+        "w": 1,
+        "b": 0
+      },
+      "hints": {
+        "w": 0,
+        "b": 0
+      },
+      "activations": 0,
+      "lastEval": {
+        "cp": 38
+      }
+    },
+    {
+      "abilities": {
+        "effects": [],
+        "seq": 0,
+        "botMoves": 1,
+        "counts": {},
+        "lastFired": {},
+        "levels": {}
+      },
+      "clocks": null,
+      "streak": {
+        "w": 1,
+        "b": 0
+      },
+      "hints": {
+        "w": 0,
+        "b": 0
+      },
+      "activations": 0,
+      "lastEval": {
+        "cp": 38
+      }
+    },
+    {
+      "abilities": {
+        "effects": [],
+        "seq": 0,
+        "botMoves": 1,
+        "counts": {},
+        "lastFired": {},
+        "levels": {}
+      },
+      "clocks": null,
+      "streak": {
+        "w": 2,
+        "b": 1
+      },
+      "hints": {
+        "w": 0,
+        "b": 0
+      },
+      "activations": 0,
+      "lastEval": {
+        "cp": 27
+      }
+    }
+  ],
+  "abilities": {
+    "effects": [],
+    "seq": 0,
+    "botMoves": 2,
+    "counts": {},
+    "lastFired": {},
+    "levels": {}
+  },
+  "clocks": null,
+  "elapsedMs": 3091.2999999998137,
+  "streak": {
+    "w": 2,
+    "b": 0
+  },
+  "hints": {
+    "w": 0,
+    "b": 0
+  },
+  "activations": [],
+  "undosUsed": 0,
+  "turnStartPly": 3,
+  "lastEval": {
+    "cp": 121
+  },
+  "drawReadyPly": 0
+}

@@ -109,6 +109,13 @@ describe('style', () => {
       expect(reckless.share((m) => forcing(m.uci)), `at ${startingElo}`).toBeGreaterThan(careful.share((m) => forcing(m.uci)) + 0.05)
     })
   }
+  it('style never trades the limiter’s move for a better one', async () => {
+    // c4b5 is the limiter’s pick (28). Moves scored higher by the deeper search must never replace it.
+    for (const aggressiveness of [0, 100]) {
+      const s = await sample({ startingElo: 1800, aggressiveness, sacrifice: 100, riskTolerance: 100 }, 300, 'c4b5')
+      expect(s.moves.every((m) => SCORES[m.uci] <= SCORES.c4b5), `aggressiveness ${aggressiveness}`).toBe(true)
+    }
+  })
   setting('openings', async () => {
     for (const o of OPENINGS) {
       const bot = makeBot({ openings: [o.id] })
@@ -195,6 +202,7 @@ describe('abilities', () => {
     expect(check(bot, processEvents(bot, start, [{ type: 'hint' }], base))).toBeTruthy()
   })
   setting('abilities', () => { /* covered by the two tables above */ })
+  setting('classic', () => { /* tests/unit/classic.test.ts: no ability can change a classic bot's strength, even if forced in */ })
 })
 
 it('no setting is left without a test', () => {

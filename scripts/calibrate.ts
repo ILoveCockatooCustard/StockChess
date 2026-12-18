@@ -1,11 +1,12 @@
 // Plays bots against each other with the real engine to check two things: that the
 // simulated ratings (below 1320) are ordered and join Stockfish's native range, and how
 // far style, deliberate mistakes and thinking time move a bot away from its label.
-// Usage: npm run calibrate -- [games per pairing] [plain | native | time | style]
+// Usage: npm run calibrate -- [games per pairing] [plain | native | time | style | classic]
 import os from 'node:os'
 import path from 'node:path'
 import { Chess } from 'chess.js'
 import { EngineManager } from '../src/main/engine-manager'
+import { DEFAULT_BOTS } from '../src/shared/defaults'
 import { effective, initialAbilityState } from '../src/shared/rules'
 import { botSchema, BOT_SCHEMA_VERSION, type Bot } from '../src/shared/schema'
 import { chooseMove } from '../src/shared/strength'
@@ -67,8 +68,14 @@ const style = [1000, 1600].flatMap((elo): [Player, Player][] => [
   [{ elo, label: '10% blunders, 20% mistakes', bot: { blunderProbability: 10, mistakeProbability: 20 } }, { elo }]
 ])
 
+// Each built-in classic bot against a plain bot of the same rating: its style must not move it off its label.
+// Openings are left out because this harness does not pass the game history to the book.
+const classic = DEFAULT_BOTS.filter((b) => b.classic && !b.unrestricted).map((b): [Player, Player] => [
+  { elo: b.startingElo, label: b.name, bot: { aggressiveness: b.aggressiveness, sacrifice: b.sacrifice, riskTolerance: b.riskTolerance, maxSeverity: b.maxSeverity } }, { elo: b.startingElo }
+])
+
 void (async () => {
-  const sets = { plain, native, time, style }
+  const sets = { plain, native, time, style, classic }
   for (const [name, pairs] of Object.entries(sets)) if (!filter || filter === name) for (const [a, b] of pairs) await pairing(a, b)
   process.exit(0)
 })()

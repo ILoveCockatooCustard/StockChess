@@ -3,7 +3,7 @@
 import { z } from 'zod'
 
 /** Versioned independently of the application version. */
-export const BOT_SCHEMA_VERSION = 2
+export const BOT_SCHEMA_VERSION = 3
 export const COACH_SCHEMA_VERSION = 2
 export const SAVE_SCHEMA_VERSION = 2
 
@@ -22,7 +22,8 @@ export const idSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/)
 
 export const BUILTIN_AVATARS = [
   'rozman', 'berserker', 'coward', 'dragon', 'mirror', 'stockfish', 'robot', 'owl',
-  'knight', 'queen', 'skull', 'fox', 'sage', 'star'
+  'knight', 'queen', 'skull', 'fox', 'sage', 'star',
+  'rookie', 'scout', 'ace', 'cavalier', 'bishop', 'master', 'grandmaster'
 ] as const
 
 const imageSchema = z.string().max(700_000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)
@@ -141,6 +142,8 @@ export const botSchema = z
     schemaVersion: z.literal(BOT_SCHEMA_VERSION),
     createdWith: text(40).default('unknown'),
     id: idSchema,
+    /** Classic bots keep one strength for the whole match: no abilities and no Elo changes. */
+    classic: z.boolean().default(false),
     name: z.string().trim().min(1).max(40),
     avatar: avatarSchema.default('builtin:robot'),
     description: text(400).default(''),
@@ -166,6 +169,7 @@ export const botSchema = z
     updatedAt
   })
   .refine((b) => b.minElo <= b.maxElo, { message: 'Minimum Elo must not exceed maximum Elo', path: ['minElo'] })
+  .refine((b) => !b.classic || !b.abilities.length, { message: 'Classic bots cannot have abilities', path: ['abilities'] })
   .refine((b) => new Set(b.abilities.map((a) => a.id)).size === b.abilities.length, {
     message: 'Ability ids must be unique',
     path: ['abilities']
@@ -227,6 +231,8 @@ export const settingsSchema = z.object({
   playerName: z.string().trim().min(1).max(24).default('You'),
   playerAvatar: avatarSchema.default('builtin:knight'),
   tutorialDone: z.boolean().default(false),
+  /** Bot ids starred on the opponent screen. Ids of deleted bots are ignored. */
+  favouriteBots: z.array(idSchema).max(1000).default([]),
   /** Match history limits. 0 = unlimited. Imported and kept matches never count. */
   keepMatches: z.number().int().min(0).max(100_000).default(1000),
   keepBattles: z.number().int().min(0).max(100_000).default(200),

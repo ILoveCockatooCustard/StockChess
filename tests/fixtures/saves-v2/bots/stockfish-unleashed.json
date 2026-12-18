@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "createdWith": "0.1.0",
+  "id": "stockfish-unleashed",
+  "name": "Stockfish Unleashed",
+  "avatar": "builtin:stockfish",
+  "description": "Edited in 0.1.0",
+  "startingElo": 3190,
+  "minElo": 100,
+  "maxElo": 3190,
+  "unrestricted": true,
+  "thinkTimeMs": 1500,
+  "aggressiveness": 50,
+  "personality": "cold",
+  "openings": [],
+  "blundersEnabled": false,
+  "blunderProbability": 0,
+  "mistakeProbability": 0,
+  "inaccuracyProbability": 0,
+  "maxSeverity": 900,
+  "riskTolerance": 0,
+  "sacrifice": 0,
+  "dialogue": {},
+  "abilities": [],
+  "voice": {
+    "enabled": true,
+    "name": "",
+    "pitch": 1,
+    "rate": 1
+  },
+  "updatedAt": "2026-12-18T03:34:31.175Z"
+}

@@ -49,7 +49,41 @@ const AVATARS: Record<string, { bg: [string, string]; art: ReactNode }> = {
   sage: { bg: ['#1f4b54', '#051316'], art: <>
     <path d="M30 40Q30 16 50 16Q70 16 70 40Z" fill="#dfe6e6" /><rect x="30" y="34" width="40" height="26" rx="8" fill="#e8c7a3" />{eyes(45, 9, '#fff', 4)}<path d="M30 39H46M54 39H70" stroke="#dfe6e6" strokeWidth="4" strokeLinecap="round" /><path d="M28 54Q50 64 72 54Q70 84 50 94Q30 84 28 54Z" fill="#f4f7f7" /></> },
   star: { bg: ['#8a6a0c', '#1f1702'], art: <>
-    <path d="M50 10L61 37L90 40L68 59L75 88L50 72L25 88L32 59L10 40L39 37Z" fill="#ffd84d" stroke="#fff0b3" strokeWidth="2" strokeLinejoin="round" />{eyes(50, 8, '#3a2a00', 3)}<path d="M42 58Q50 66 58 58" fill="none" stroke="#3a2a00" strokeWidth="3" strokeLinecap="round" /></> }
+    <path d="M50 10L61 37L90 40L68 59L75 88L50 72L25 88L32 59L10 40L39 37Z" fill="#ffd84d" stroke="#fff0b3" strokeWidth="2" strokeLinejoin="round" />{eyes(50, 8, '#3a2a00', 3)}<path d="M42 58Q50 66 58 58" fill="none" stroke="#3a2a00" strokeWidth="3" strokeLinecap="round" /></> },
+  // Classic opponents. All fictional.
+  rookie: { bg: ['#2f7a4a', '#081a10'], art: <>
+    <path d="M26 100Q28 76 50 74Q72 76 74 100Z" fill="#2ed39a" /><path d="M44 74L50 84L56 74" fill="#1fa876" />
+    <circle cx="50" cy="50" r="23" fill="#f3d2ad" /><circle cx="35" cy="60" r="4" fill="#f4a3a0" opacity=".7" /><circle cx="65" cy="60" r="4" fill="#f4a3a0" opacity=".7" />
+    <path d="M27 46Q27 22 51 22Q73 23 74 44Z" fill="#2ed39a" /><path d="M27 46Q28 38 33 34" stroke="#1fa876" strokeWidth="3" fill="none" /><path d="M72 40Q86 40 90 47L72 47Z" fill="#1fa876" /><circle cx="51" cy="22" r="3" fill="#eafff6" />
+    {eyes(52, 9, '#fff', 4.8)}<path d="M41 62Q50 71 59 62" stroke="#6b3420" strokeWidth="3" fill="none" strokeLinecap="round" /></> },
+  scout: { bg: ['#55622b', '#12160a'], art: <>
+    <path d="M24 100Q26 78 50 76Q74 78 76 100Z" fill="#6f7a3c" /><path d="M36 74L64 74L50 90Z" fill="#e0782a" />
+    <circle cx="50" cy="54" r="20" fill="#e2b48a" />{eyes(54, 8, '#fff', 3.6)}<path d="M43 64Q50 68 57 64" stroke="#5b3420" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    <ellipse cx="50" cy="38" rx="35" ry="7" fill="#8a6a3a" /><path d="M33 38Q35 16 50 16Q65 16 67 38Z" fill="#a8844c" /><path d="M34 33H66" stroke="#4d3a1c" strokeWidth="4" /><path d="M43 18L50 24L57 18" stroke="#8a6a3a" strokeWidth="2" fill="none" /></> },
+  ace: { bg: ['#1f5590', '#06121f'], art: <>
+    <path d="M30 86Q50 94 70 86L88 96L72 100L60 92Q50 96 40 92L28 100L12 96Z" fill="#f4f4ef" />
+    <path d="M25 52Q25 20 50 20Q75 20 75 52V66H25Z" fill="#6b4428" /><path d="M33 44H67V64Q67 80 50 82Q33 80 33 64Z" fill="#f0c8a0" />
+    <path d="M37 50L46 49M63 50L54 49" stroke="#3a2412" strokeWidth="2.5" strokeLinecap="round" />{eyes(56, 8.5, '#fff', 3.5)}<path d="M43 70Q52 74 60 66" stroke="#6b3420" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    <path d="M24 36H76" stroke="#3a2412" strokeWidth="4" /><circle cx="39" cy="35" r="9" fill="#9fd8ff" stroke="#d8b04a" strokeWidth="3" /><circle cx="61" cy="35" r="9" fill="#9fd8ff" stroke="#d8b04a" strokeWidth="3" /><path d="M34 31L39 28M56 31L61 28" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></> },
+  cavalier: { bg: ['#3d5068', '#0a0f17'], art: <>
+    <path d="M50 22Q58 4 80 8Q64 12 59 24Z" fill="#e5484d" /><path d="M24 100Q26 82 50 80Q74 82 76 100Z" fill="#7f8c99" /><path d="M42 84H58V100H42Z" fill="#e5484d" />
+    <path d="M27 58Q27 22 50 20Q73 22 73 58V78Q50 90 27 78Z" fill="#c0cbd5" stroke="#6c7a88" strokeWidth="2" /><path d="M50 22V44M50 56V84" stroke="#6c7a88" strokeWidth="2" />
+    <rect x="31" y="45" width="38" height="8" rx="2" fill="#0a0f17" /><circle cx="41" cy="49" r="2.4" fill="#ffd23f" /><circle cx="59" cy="49" r="2.4" fill="#ffd23f" />
+    <path d="M38 62V72M44 62V74M56 62V74M62 62V72" stroke="#6c7a88" strokeWidth="2.5" strokeLinecap="round" /></> },
+  bishop: { bg: ['#3d2c6b', '#0c0a1c'], art: <>
+    <path d="M26 100Q28 76 50 74Q72 76 74 100Z" fill="#6a4fb0" /><path d="M33 82L70 100" stroke="#f2b632" strokeWidth="4" />
+    <circle cx="50" cy="56" r="18" fill="#d9a982" /><path d="M40 63Q50 68 60 63" stroke="#5b3420" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+    <circle cx="43" cy="55" r="5.5" fill="#fff" opacity=".9" stroke="#f2b632" strokeWidth="2" /><circle cx="57" cy="55" r="5.5" fill="#fff" opacity=".9" stroke="#f2b632" strokeWidth="2" /><path d="M48.5 55H51.5" stroke="#f2b632" strokeWidth="2" /><circle cx="43" cy="55.5" r="2" fill="#1a1030" /><circle cx="57" cy="55.5" r="2" fill="#1a1030" />
+    <path d="M35 42Q35 16 50 9Q65 16 65 42Z" fill="#ece6f7" /><path d="M44 20L58 33" stroke="#3d2c6b" strokeWidth="3" /><circle cx="50" cy="8" r="3.4" fill="#f2b632" /><path d="M35 40H65" stroke="#f2b632" strokeWidth="3" /></> },
+  master: { bg: ['#5e1c1c', '#130505'], art: <>
+    <path d="M20 100Q24 80 50 78Q76 80 80 100Z" fill="#202326" /><path d="M41 80L50 96L59 80Z" fill="#f4f4f4" /><path d="M43 83L50 87L57 83V91L50 87L43 91Z" fill="#c43b3b" />
+    <path d="M32 40H68V62Q68 76 50 78Q32 76 32 62Z" fill="#e6c09a" /><path d="M30 46Q28 20 52 19Q74 21 70 46Q64 30 46 31Q36 33 30 46Z" fill="#1d1d1f" />
+    <path d="M37 47L46 49M63 47L54 49" stroke="#1d1d1f" strokeWidth="3" strokeLinecap="round" />{eyes(54, 8.5, '#fff', 3)}<path d="M44 67H56" stroke="#6b3420" strokeWidth="2.4" strokeLinecap="round" /></> },
+  grandmaster: { bg: ['#6b4f0e', '#140e02'], art: <>
+    <path d="M22 100Q26 80 50 78Q74 80 78 100Z" fill="#4a2a72" /><path d="M30 52Q50 64 70 52Q72 86 50 98Q28 86 30 52Z" fill="#f1f1ea" />
+    <path d="M34 34H66V54Q66 64 50 66Q34 64 34 54Z" fill="#d8b48e" /><path d="M30 50Q28 26 50 24Q72 26 70 50Q66 38 50 36Q34 38 30 50Z" fill="#e9e9e2" />
+    {eyes(48, 8, '#7ff7d8', 3.2)}<path d="M40 44L46 45M60 44L54 45" stroke="#e9e9e2" strokeWidth="3" strokeLinecap="round" /><path d="M44 60Q50 57 56 60" stroke="#8b8b80" strokeWidth="2" fill="none" />
+    <path d="M28 36Q50 16 72 36" stroke="#d8a630" strokeWidth="3" fill="none" />{[[30, 33, -40], [36, 27, -30], [43, 23, -15], [57, 23, 15], [64, 27, 30], [70, 33, 40]].map(([x, y, r]) => <ellipse key={x} cx={x} cy={y} rx="4" ry="2" fill="#f2c94c" transform={`rotate(${r} ${x} ${y})`} />)}</> }
 }
 
 export const Avatar = memo(function Avatar({ src, className = '', label }: { src: string; className?: string; label?: string }) {

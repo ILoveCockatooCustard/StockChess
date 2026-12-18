@@ -21,10 +21,13 @@ const stamp = (schemaVersion: number): Migration => (d) => ({ ...d, schemaVersio
  * v0 = hand-written or pre-release files without a schemaVersion.
  * v2 adds voices, ability sounds and effects, edit dates and kept matches. All are
  * optional, so v1 files only need the new number; the schema fills in the defaults.
+ * v3 adds classic bots. Existing bots stay ability bots, except the built-in Stockfish
+ * Unleashed, which never had abilities and is now a classic bot.
  */
 const botMigrations: Record<number, Migration> = {
   0: (d) => ({ ...rename(rename(d, 'elo', 'startingElo'), 'rules', 'abilities'), schemaVersion: 1 }),
-  1: stamp(2)
+  1: stamp(2),
+  2: (d) => ({ ...d, schemaVersion: 3, ...(d.id === 'stockfish-unleashed' && !(Array.isArray(d.abilities) && d.abilities.length) ? { classic: true } : {}) })
 }
 const coachMigrations: Record<number, Migration> = { 0: stamp(1), 1: stamp(2) }
 const matchMigrations: Record<number, Migration> = { 0: stamp(1), 1: stamp(2) }

@@ -7,7 +7,91 @@ const bot = (b: In<Bot>): Bot => botSchema.parse({ schemaVersion: BOT_SCHEMA_VER
 const coach = (c: In<Coach>): Coach => coachSchema.parse({ schemaVersion: COACH_SCHEMA_VERSION, createdWith: 'builtin', ...c })
 const rule = (r: In<AbilityRule>): AbilityRule => ruleSchema.parse(r)
 
-export const DEFAULT_BOTS: Bot[] = [
+/**
+ * Classic bots keep one strength for the whole match. They have no deliberate mistakes, so their
+ * label is the rating mode alone. Each was measured within about 60 Elo of a plain bot at its rating (docs/ELO.md).
+ */
+const CLASSIC_BOTS: Bot[] = [
+  bot({
+    id: 'classic-rookie', classic: true, name: 'Rookie', avatar: 'builtin:rookie', startingElo: 400, personality: 'friendly', thinkTimeMs: 600,
+    voice: { enabled: true, name: '', pitch: 1.35, rate: 1.15 }, aggressiveness: 60, sacrifice: 15, riskTolerance: 40, openings: ['italian', 'scandinavian'],
+    description: 'Learned the rules last week and loves every minute of it. Chases pieces, forgets to defend, and cheers either way.',
+    dialogue: {
+      greeting: ['Hi! I just learned castling. Want to see?', 'Ready! I have been practising all week. Well, since Tuesday.'],
+      givesCheck: ['Check! Did I say that right?'], capture: ['Ooh, a free one!', 'Got it!'], losesPiece: ['Wait, it can go there?', 'Oops. I liked that one.'],
+      playerExcellent: ['Whoa. How did you see that?'], playerBlunder: ['Is that… a present?'],
+      win: ['I WON? I have to tell everyone!'], loss: ['Good game! I learned like five things.'], draw: ['A draw! Is that good? It feels good.']
+    }
+  }),
+  bot({
+    id: 'classic-scout', classic: true, name: 'Scout', avatar: 'builtin:scout', startingElo: 800, personality: 'neutral', thinkTimeMs: 700,
+    voice: { enabled: true, name: '', pitch: 1.1, rate: 1 }, aggressiveness: 35, sacrifice: 5, riskTolerance: 25, openings: ['london', 'caro-kann'],
+    description: 'Careful and curious. Builds a safe camp, maps the board and waits for you to wander into trouble.',
+    dialogue: {
+      greeting: ['Mapping the terrain. Let us begin.'], givesCheck: ['Path spotted. Check.'], checked: ['Noted. Changing route.'], capture: ['Collected.'],
+      playerBlunder: ['I will mark that on the map.'], playerExcellent: ['A good trail. I will remember it.'],
+      win: ['Expedition complete.'], loss: ['You found a route I missed.'], draw: ['We reached the same summit.']
+    }
+  }),
+  bot({
+    id: 'classic-ace', classic: true, name: 'Ace', avatar: 'builtin:ace', startingElo: 1200, personality: 'arrogant', thinkTimeMs: 500,
+    voice: { enabled: true, name: '', pitch: 1, rate: 1.2 }, aggressiveness: 80, sacrifice: 40, riskTolerance: 60, openings: ['kings-gambit', 'vienna', 'sicilian'],
+    description: 'A cocky flying ace who treats every game like an air show. Fast attacks, faster talk.',
+    dialogue: {
+      greeting: ['Buckle up. This will not take long.', 'Clear skies. Perfect weather for a win.'],
+      givesCheck: ['Locked on. Check!'], capture: ['Splash one!', 'Target down.'], checked: ['Just a bit of turbulence.'], losesQueen: ['Mayday! MAYDAY!'],
+      win: ['Another one painted on the side of the plane.'], loss: ['Lucky shot. Rematch at dawn.'], draw: ['We both landed safely. How boring.']
+    }
+  }),
+  bot({
+    id: 'classic-knight', classic: true, name: 'Knight', avatar: 'builtin:cavalier', startingElo: 1600, personality: 'aggressive', thinkTimeMs: 800,
+    voice: { enabled: true, name: '', pitch: 0.85, rate: 0.95 }, aggressiveness: 70, sacrifice: 30, riskTolerance: 50, openings: ['scotch', 'vienna', 'french'],
+    description: 'An honourable armoured champion. Charges straight at your king, but always salutes first.',
+    dialogue: {
+      greeting: ['I salute you. Now, en garde!'], givesCheck: ['Have at thee! Check!'], checked: ['A worthy blow.'], capture: ['A clean strike.'],
+      losesPiece: ['Well struck.'], playerExcellent: ['A champion’s move.'],
+      win: ['Victory, with honour.'], loss: ['I yield. Well fought.'], draw: ['Our swords are equal. Until next time.']
+    }
+  }),
+  bot({
+    id: 'classic-bishop', classic: true, name: 'Bishop', avatar: 'builtin:bishop', startingElo: 2000, personality: 'mysterious', thinkTimeMs: 1000,
+    voice: { enabled: true, name: '', pitch: 0.9, rate: 0.85 }, aggressiveness: 45, sacrifice: 15, riskTolerance: 35, openings: ['catalan', 'english', 'nimzo'],
+    description: 'A calm strategist who thinks in long diagonals. Rarely raises their voice, rarely loses the thread.',
+    dialogue: {
+      greeting: ['Let us see where the diagonals lead.'], givesCheck: ['The long diagonal speaks. Check.'], checked: ['A small interruption.'],
+      playerBlunder: ['A crack in the wall. I will walk through it.'], playerExcellent: ['You see the lines. Good.'],
+      win: ['The path was always there.'], loss: ['You walked a finer line.'], draw: ['Two paths, one ending.']
+    }
+  }),
+  bot({
+    id: 'classic-master', classic: true, name: 'Master', avatar: 'builtin:master', startingElo: 2400, personality: 'cold', thinkTimeMs: 1500,
+    voice: { enabled: true, name: '', pitch: 0.95, rate: 0.9 }, aggressiveness: 50, sacrifice: 10, riskTolerance: 30, openings: ['queens-gambit', 'ruy-lopez', 'qgd', 'slav'],
+    description: 'Precise, patient and hard to impress. Turns the smallest advantage into a won ending.',
+    dialogue: {
+      greeting: ['Your move. Take your time.'], givesCheck: ['Check.'], playerBlunder: ['That was a mistake.'], playerExcellent: ['Correct.'],
+      winning: ['The ending is won.'], win: ['Technique.'], loss: ['Instructive. Thank you.'], draw: ['The correct result.']
+    }
+  }),
+  bot({
+    id: 'classic-grandmaster', classic: true, name: 'Grandmaster', avatar: 'builtin:grandmaster', startingElo: 2800, personality: 'mysterious', thinkTimeMs: 2000,
+    voice: { enabled: true, name: '', pitch: 0.75, rate: 0.8 }, aggressiveness: 55, sacrifice: 20, riskTolerance: 40, openings: ['ruy-lopez', 'catalan', 'sicilian', 'kings-indian'],
+    description: 'A fictional legend of the game, said to be older than the chess clock. Plays near the top of Stockfish’s rated range.',
+    dialogue: {
+      greeting: ['I have seen this position a thousand times. Show me a new one.'], givesCheck: ['Check. As in the old games.'],
+      playerExcellent: ['Ah. You have studied.'], playerBlunder: ['The board forgives nothing.'],
+      win: ['Another game for the archive.'], loss: ['At last. Remember this day.'], draw: ['A worthy draw. Rarer than you think.']
+    }
+  }),
+  bot({
+    id: 'stockfish-unleashed', classic: true, name: 'Stockfish Unleashed', avatar: 'builtin:stockfish', startingElo: 3190, unrestricted: true,
+    personality: 'cold', thinkTimeMs: 3000, blundersEnabled: false, riskTolerance: 0, sacrifice: 0, voice: { enabled: true, name: '', pitch: 0.6, rate: 0.9 },
+    description: 'The real engine with no limiter and no deliberate errors. Strength depends only on your thinking time, threads and memory settings.',
+    dialogue: { greeting: ['Engine ready.'], givesCheck: ['Check.'], win: ['As calculated.'], draw: ['Acceptable.'], loss: ['Please report this position.'] }
+  })
+]
+
+/** Built-in bots whose strength changes during the match. */
+const ABILITY_BOTS: Bot[] = [
   bot({
     id: 'evil-rozman', name: 'Evil Rozman', avatar: 'builtin:rozman', startingElo: 1600, personality: 'dramatic', voice: { enabled: true, name: '', pitch: 0.7, rate: 0.95 },
     description: 'A fictional, moustache-twirling chess villain. Check him and he crumbles. Take his queen and you will regret everything.',
@@ -69,14 +153,10 @@ export const DEFAULT_BOTS: Bot[] = [
       rule({ id: 'crack', name: 'Cracked Glass', sound: 'shatter', effect: 'frost', colour: '#9db3d3', trigger: { type: 'playerMistake' }, actions: [{ type: 'decreaseElo', value: 150 }] })
     ],
     dialogue: { greeting: ['I am only as good as you are.'], playerExcellent: ['Clearer.'], playerBlunder: ['Distorted.'], win: ['You defeated yourself.'], loss: ['You surpassed yourself.'] }
-  }),
-  bot({
-    id: 'stockfish-unleashed', name: 'Stockfish Unleashed', avatar: 'builtin:stockfish', startingElo: 3190, unrestricted: true,
-    personality: 'cold', thinkTimeMs: 3000, blundersEnabled: false, riskTolerance: 0, sacrifice: 0,
-    description: 'The real engine with no limiter and no deliberate errors. Strength depends only on your thinking time, threads and memory settings.',
-    dialogue: { greeting: ['Engine ready.'], win: ['As calculated.'], draw: ['Acceptable.'], loss: ['Please report this position.'] }
   })
 ]
+
+export const DEFAULT_BOTS: Bot[] = [...CLASSIC_BOTS, ...ABILITY_BOTS]
 
 export const DEFAULT_COACHES: Coach[] = [
   coach({ id: 'coach-sunny', name: 'Coach Sunny', avatar: 'builtin:star', personality: 'encouraging', difficulty: 'beginner', strictness: 20, humour: 40, frequency: 80, suggestBestMoves: true, description: 'Endless optimism and clear, simple advice.' }),

@@ -7,6 +7,7 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 - Version 0.1.0 Alpha, the first release. The version changes only when the owner approves a new release, however many roadmap items are done.
 - v0.1.0 was published as a prerelease on 17 December 2026. Every new tag and every publication needs the owner's approval.
+- v0.2.0 (opponent categories) is built on `feat/v0.2.0-opponents` for the owner to playtest. Not merged, tagged or published.
 - GPL-3.0-or-later is confirmed by the owner.
 - The GitHub address in `package.json` and `README.md` is the live repository. The owner pushes `main` with GitHub Desktop.
 - Commits use the owner's GitHub noreply address, set in this repository's Git config. Never commit with a personal address.
@@ -30,11 +31,13 @@ On the original development PC, Node is in `.tools/node` and Git comes with GitH
 | `src/shared/strength.ts` | Chooses a bot's move: unrestricted, native Elo, simulated Elo, errors, style |
 | `src/shared/coach.ts`, `tactics.ts`, `analysis.ts` | Advice, rule-based tactics, grading |
 | `src/shared/draw.ts`, `library.ts` | Draw offers and timeout rule; search, sorting and history limits |
+| `src/shared/roster.ts` | Classic, ability and custom categories, difficulty bands, rating labels, favourites |
+| `src/shared/updates.ts` | Which releases an update check looks at, and what a failed check means |
 | `src/main` | Window, validated IPC, engine processes, storage, updates, logs |
 | `src/preload` | The only bridge; implements `StockChessApi` from `src/shared/api.ts` |
 | `src/renderer/game/match.ts` | Match controller for human games and bot battles, free of UI |
 | `src/renderer/game/voice.ts`, `audio.ts` | Offline speech; synthesised sound and music |
-| `src/renderer/screens`, `ui` | React interface. `ui/Sandbox.tsx` is the ability tester, `ui/Debug.tsx` the F3 overlay |
+| `src/renderer/screens`, `ui` | React interface. `screens/Play.tsx` is the character select, `ui/Sandbox.tsx` the ability tester, `ui/Debug.tsx` the F3 overlay |
 | `engines/<id>/engine.json` | Engine manifest with pinned download hashes |
 
 Three engine roles (`white`, `black`, `analysis`) are separate Stockfish processes. Analysis never runs in an opponent's process.
@@ -49,6 +52,8 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 - **Imports are data.** Validate with the schemas. Never evaluate, never render as HTML, no SVG or remote images.
 - **Autosave:** `Match.serialise()` and the `restore` option must cover every piece of match state. Add new state to `unfinishedSchema` and to the resume tests.
 - **History limits** delete only finished matches. Never bots, coaches, imported or kept matches.
+- **Classic bots never change strength.** The schema refuses a classic bot with abilities, and `Match` ignores abilities for one anyway. Classic defaults have no deliberate mistakes, so the label is the whole story.
+- **Categories:** built-in bots are Classic or Ability by their `classic` flag. Everything the player makes or imports is Custom, classic or not.
 - **Every bot setting must change something real.** `tests/unit/bot-settings.test.ts` fails for a setting without a test.
 - **Voices:** local system voices only. Dialogue never leaves the computer.
 - **Honest labels:** Elo below 1320 is simulated. Advice must come from evaluations or chess rules.

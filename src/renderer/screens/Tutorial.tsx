@@ -18,7 +18,7 @@ function StrengthDemo() {
   const [elo, setElo] = useState(800)
   return (
     <>
-      <p>Every bot has an Elo rating. Higher is stronger. During a match, this number can change.</p>
+      <p>Every bot has an Elo rating. Higher is stronger. <b>Classic bots</b> keep their rating for the whole match. <b>Ability bots</b> can change it while you play.</p>
       <Slider label="Example Elo" min={100} max={3190} step={10} value={elo} onChange={setElo} />
       <p className="notice" data-testid="tutorial-elo">{elo < NATIVE_ELO_MIN
         ? 'Below 1320, the rating is simulated: StockChess evaluates every move with Stockfish and picks weaker ones more often. It is approximate.'
@@ -64,7 +64,7 @@ export function TutorialScreen() {
     Strength: { title: 'How strong is a bot?', body: <StrengthDemo /> },
     Abilities: { title: 'Bots react to you', body: <AbilityDemo /> },
     Rules: { title: 'Build your own', body: <>
-      <p>In the bot creator you choose a name, strength, style, mistakes, dialogue and a voice. Then you give your bot abilities. Each ability is one sentence with four parts:</p>
+      <p>In the bot creator you choose a name, strength, style, mistakes, dialogue and a voice. For a classic bot, that is all. For an ability bot, you then add abilities. Each ability is one sentence with four parts:</p>
       <div className="tutorial-rule">
         <div className="block block-when"><b>WHEN</b><div>the player gives check</div></div><div className="block block-if"><b>IF</b><div>the move number is at least 10</div></div>
         <div className="block block-then"><b>THEN</b><div>increase Elo by 400</div></div><div className="block block-for"><b>FOR</b><div>3 turns</div></div>

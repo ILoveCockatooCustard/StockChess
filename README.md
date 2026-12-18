@@ -15,8 +15,9 @@
 ## Features
 
 - **Real Stockfish 17.1.** From 100 Elo to unrestricted strength. Ratings below 1320 are [simulated and labelled](docs/ELO.md).
-- **Opponents that change during the match.** Check Evil Rozman and he loses 200 Elo. Take his queen and he gains 800 for five turns.
-- **Build your own bots** with personality, openings, style, mistakes, dialogue, a voice and no-code abilities. Try every ability in the built-in tester.
+- **Classic opponents** from Rookie at 400 Elo to Grandmaster at 2800, plus unlimited Stockfish. They keep one strength for the whole match.
+- **Ability opponents that change during the match.** Check Evil Rozman and he loses 200 Elo. Take his queen and he gains 800 for five turns.
+- **Build your own bots**: classic ones with a fixed rating, or ability bots with no-code rules. Choose personality, openings, style, mistakes, dialogue and a voice. Try every ability in the built-in tester.
 - **Coaches** from encouraging to evil, whose advice is always based on real evaluations.
 - **Bot battles**, tournaments and a leaderboard.
 - **Autosave.** Close the game at any time and continue later.
@@ -24,6 +25,7 @@
 - **Analysis** with accuracy, move grades, graphs and replay. [How it works](docs/ANALYSIS.md).
 - **Yours.** Offline, free, no account, no tracking. Share bots and coaches as files.
 
+![Choosing an opponent](docs/images/opponents.png)
 ![A match against Evil Rozman](docs/images/game.png)
 ![The ability builder](docs/images/rules.png)
 ![The ability tester](docs/images/sandbox.png)

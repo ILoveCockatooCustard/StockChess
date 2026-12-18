@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 2,
+  "createdWith": "0.1.0",
+  "id": "bot_v010custom",
+  "name": "Grumpy Gary",
+  "avatar": "builtin:skull",
+  "description": "Made in 0.1.0",
+  "startingElo": 900,
+  "minElo": 100,
+  "maxElo": 3190,
+  "unrestricted": false,
+  "thinkTimeMs": 700,
+  "aggressiveness": 70,
+  "personality": "arrogant",
+  "openings": [],
+  "blundersEnabled": true,
+  "blunderProbability": 0,
+  "mistakeProbability": 0,
+  "inaccuracyProbability": 0,
+  "maxSeverity": 900,
+  "riskTolerance": 30,
+  "sacrifice": 10,
+  "dialogue": {
+    "greeting": [
+      "Hmph."
+    ]
+  },
+  "abilities": [
+    {
+      "id": "rage",
+      "name": "Rage",
+      "enabled": true,
+      "trigger": {
+        "type": "playerChecks"
+      },
+      "conditionMode": "AND",
+      "conditions": [],
+      "actions": [
+        {
+          "type": "increaseElo",
+          "value": 100
+        }
+      ],
+      "duration": {
+        "type": "permanent"
+      },
+      "cooldown": 0,
+      "maxActivations": 0,
+      "stacking": "stack",
+      "priority": 50,
+      "cinematic": "none",
+      "sound": "auto",
+      "effect": "auto",
+      "colour": ""
+    }
+  ],
+  "voice": {
+    "enabled": true,
+    "name": "",
+    "pitch": 1,
+    "rate": 1
+  },
+  "updatedAt": "2026-12-18T03:34:31.173Z"
+}

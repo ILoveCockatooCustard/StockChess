@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "createdWith": "0.1.0",
+  "id": "bot_v010plain",
+  "name": "Plain Polly",
+  "avatar": "builtin:robot",
+  "description": "No abilities, made in 0.1.0",
+  "startingElo": 1500,
+  "minElo": 100,
+  "maxElo": 3190,
+  "unrestricted": false,
+  "thinkTimeMs": 700,
+  "aggressiveness": 50,
+  "personality": "neutral",
+  "openings": [],
+  "blundersEnabled": true,
+  "blunderProbability": 0,
+  "mistakeProbability": 0,
+  "inaccuracyProbability": 0,
+  "maxSeverity": 900,
+  "riskTolerance": 30,
+  "sacrifice": 10,
+  "dialogue": {},
+  "abilities": [],
+  "voice": {
+    "enabled": true,
+    "name": "",
+    "pitch": 1,
+    "rate": 1
+  },
+  "updatedAt": "2026-12-18T03:34:31.174Z"
+}

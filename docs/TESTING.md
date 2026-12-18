@@ -15,7 +15,8 @@
 | Are the rules of chess right? | `tests/engine/rules-audit.test.ts`, `tests/unit/chess-rules.test.ts` | Legal moves are compared with Stockfish in tricky positions and random games. Set `AUDIT_GAMES=150` for the full run of about 23,000 positions. Endings, repetition, timeouts and draw offers have their own tests |
 | Do overlapping abilities stay correct? | `tests/unit/overlap.test.ts` | 150 random bots with up to 40 abilities and 60,000 random steps. Limits, stacking, expiry and saved state are checked throughout |
 | Does every bot setting change something? | `tests/unit/bot-settings.test.ts` | One test per setting, trigger and action. The suite fails when a setting has no test |
-| Do old saves still load? | `tests/unit/saves.test.ts` | Uses files written by the first 0.1.0 build |
+| Do old saves still load? | `tests/unit/saves.test.ts`, `tests/unit/classic.test.ts` | Uses files written by the first 0.1.0 build (`saves-v1`) and by the released 0.1.0 (`saves-v2`): bots, settings and an unfinished match |
+| Do classic bots keep their strength? | `tests/unit/classic.test.ts`, end-to-end tests | A classic bot with abilities forced in still sends the same Elo after checks, captures, undo and resume. In the real app, Knight stays at 1600 through a check |
 | Does the game run without AVX2? | `tests/engine/rules-audit.test.ts` | The fast engine is replaced by a program that Windows stops for an illegal instruction, by a damaged file, and by nothing |
 | Is memory stable? | `scripts/soak.ts` | Reads memory after forced garbage collection |
 

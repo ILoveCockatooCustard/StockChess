@@ -53,6 +53,7 @@ void (async () => {
     console.log(`engine: ${engine}`)
     if (expected && engine !== expected) throw new Error(`expected ${expected}`)
     await page.locator('.menu-item', { hasText: 'Play' }).first().click()
+    await page.getByRole('tab', { name: /^Ability/ }).click()
     await page.getByRole('radio', { name: /Evil Rozman/ }).click()
     await page.getByTestId('start-match').click()
     await page.getByTestId('versus').waitFor()

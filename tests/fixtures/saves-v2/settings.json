@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "settings": {
+    "masterVolume": 80,
+    "musicVolume": 12,
+    "sfxVolume": 80,
+    "uiVolume": 60,
+    "abilityVolume": 80,
+    "voiceVolume": 90,
+    "menuMusic": "emerald",
+    "matchMusic": "midnight",
+    "botVoices": false,
+    "playerName": "Robin",
+    "playerAvatar": "builtin:knight",
+    "tutorialDone": true,
+    "keepMatches": 1000,
+    "keepBattles": 200,
+    "resolution": "1280x720",
+    "fullscreen": false,
+    "fpsLimit": 60,
+    "animationQuality": "high",
+    "boardTheme": "emerald",
+    "pieceTheme": "ivory",
+    "customBoard": {
+      "light": "#dfe9df",
+      "dark": "#3f8067"
+    },
+    "customPieces": {
+      "shape": "classic",
+      "whiteFill": "#f4efe2",
+      "whiteLine": "#3a362c",
+      "blackFill": "#2b2f31",
+      "blackLine": "#0a0c0c",
+      "images": {}
+    },
+    "engineThreads": 2,
+    "engineHashMb": 64,
+    "maxThinkMs": 5000,
+    "engineId": "stockfish-17.1",
+    "updateChannel": "stable",
+    "autoCheckUpdates": false,
+    "skippedVersion": ""
+  }
+}

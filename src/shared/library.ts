@@ -11,7 +11,7 @@ export function matchesText(query: string, ...fields: string[]): boolean {
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)
 const byDate = (a: { updatedAt: string }, b: { updatedAt: string }) => b.updatedAt.localeCompare(a.updatedAt)
 
-export const BOT_FILTERS = [['all', 'All bots'], ['mine', 'Made by you'], ['builtin', 'Built-in'], ['abilities', 'With abilities'], ['rated', 'Rated'], ['unrestricted', 'Unrestricted']] as const
+export const BOT_FILTERS = [['all', 'All bots'], ['mine', 'Made by you'], ['builtin', 'Built-in'], ['classic', 'Classic'], ['abilities', 'With abilities'], ['rated', 'Rated'], ['unrestricted', 'Unrestricted']] as const
 export const BOT_SORTS = [['default', 'Standard order'], ['name', 'Name'], ['strong', 'Strongest first'], ['weak', 'Weakest first'], ['recent', 'Recently saved'], ['score', 'Best battle score']] as const
 export type BotFilter = (typeof BOT_FILTERS)[number][0]
 export type BotSort = (typeof BOT_SORTS)[number][0]
@@ -19,7 +19,7 @@ export type BotSort = (typeof BOT_SORTS)[number][0]
 export function selectBots(bots: Bot[], o: { query: string; filter: BotFilter; sort: BotSort }, isBuiltin: (id: string) => boolean, board: Leaderboard): Bot[] {
   const keep: Record<BotFilter, (b: Bot) => boolean> = {
     all: () => true, mine: (b) => !isBuiltin(b.id), builtin: (b) => isBuiltin(b.id),
-    abilities: (b) => b.abilities.some((a) => a.enabled), rated: (b) => !b.unrestricted, unrestricted: (b) => b.unrestricted
+    classic: (b) => b.classic, abilities: (b) => b.abilities.some((a) => a.enabled), rated: (b) => !b.unrestricted, unrestricted: (b) => b.unrestricted
   }
   const elo = (b: Bot) => (b.unrestricted ? ELO_MAX + 1 : b.startingElo)
   const score = (b: Bot) => { const s = board[b.id]; const n = s ? s.wins + s.draws + s.losses : 0; return n ? (s.wins + s.draws / 2) / n : -1 }

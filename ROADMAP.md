@@ -1,10 +1,18 @@
 # Roadmap
 
 A milestone is **done** when its features work and are tested. **Released** means a version was
-published. All finished work so far is in the 0.1.0 alpha, the first release. The version number
-follows releases, not this table.
+published. The version number follows releases, not the original plan below.
 
-| Version | Milestone | Status |
+## Releases
+
+| Version | Contents | Status |
+| --- | --- | --- |
+| 0.1.0 alpha | Everything marked done in the original plan | Released on 17 December 2026 |
+| 0.2.0 alpha | Classic, ability and custom bots; eight classic opponents; character select screen with filters and favourites; Stable update channel fix | Done, waiting for the owner's playtest and approval |
+
+## Original plan
+
+| Planned as | Milestone | Status |
 | --- | --- | --- |
 | 0.1.0 | Main menu and functional Stockfish gameplay | Done, in 0.1.0 |
 | 0.2.0 | Bot creator | Done, in 0.1.0 |
@@ -18,9 +26,10 @@ follows releases, not this table.
 | 1.0.0 | First stable public release | Not started |
 | 1.1.0+ | Community workshop, campaigns and boss battles | Not started |
 
-## Next: after the 0.1.0 alpha
+## Next
 
-- Collect feedback from the first players
+- Playtest 0.2.0, then release it after the owner approves
+- Collect feedback from players
 
 ## Left over from 0.8.0
 
@@ -34,6 +43,7 @@ follows releases, not this table.
 - Engine memory in the debug overlay
 - Linux and macOS builds: add engine builds to `engine.json` and packaging targets
 - Accessibility: play moves from the keyboard, screen reader announcements
+- Measure the classic ratings from 2000 up against longer thinking times
 
 ## Community workshop (1.1.0)
 

@@ -5,6 +5,7 @@ import path from 'node:path'
 import electronUpdater from 'electron-updater'
 import type { UpdateState } from '@shared/api'
 import type { Settings } from '@shared/schema'
+import { failedCheck, NO_RELEASE_CODES, updatePlan } from '@shared/updates'
 
 /**
  * Installing from inside the game stays OFF until releases are code-signed and the
@@ -34,23 +35,29 @@ export class UpdateManager {
     if (process.env.PORTABLE_EXECUTABLE_DIR) return this.set({ status: 'unavailable', reason: 'The portable version cannot update itself. Download new versions from the releases page.' })
     if (!existsSync(path.join(process.resourcesPath, 'app-update.yml'))) return this.set({ status: 'unavailable', reason: 'This build was made without an update source.' })
     const { autoUpdater } = electronUpdater
-    const beta = this.settings().updateChannel === 'beta'
-    autoUpdater.allowPrerelease = beta
+    const channel = this.settings().updateChannel
+    const plan = updatePlan(app.getVersion(), channel)
     autoUpdater.allowDowngrade = false
     this.set({ status: 'checking' })
     try {
-      const r = await autoUpdater.checkForUpdates()
-      if (!r?.isUpdateAvailable) return this.set({ status: 'current' })
+      autoUpdater.allowPrerelease = plan.allowPrerelease
+      let r = await autoUpdater.checkForUpdates().catch(async (e: unknown) => {
+        const code = (e as { code?: string } | null)?.code ?? ''
+        if (!plan.fallBackToPrerelease || !NO_RELEASE_CODES.includes(code)) throw e
+        this.log('no stable release yet: checking prereleases')
+        autoUpdater.allowPrerelease = true
+        return autoUpdater.checkForUpdates()
+      })
+      if (!r?.isUpdateAvailable) r = null
+      if (!r) return this.set({ status: 'current' })
       const notes = r.updateInfo.releaseNotes
       return this.set({
         status: 'available', version: r.updateInfo.version, canInstall: UPDATE_INSTALL_ENABLED,
         notes: typeof notes === 'string' ? notes.replace(/<[^>]+>/g, '') : (notes ?? []).map((n) => `${n.version}\n${n.note ?? ''}`).join('\n\n').replace(/<[^>]+>/g, '')
       })
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
-      this.log(`update check failed: ${message}`)
-      if (/ENOTFOUND|ERR_INTERNET|ERR_NAME|ETIMEDOUT|ECONN|ERR_NETWORK|ERR_CONNECTION/i.test(message)) return this.set({ status: 'offline' })
-      return this.set({ status: 'error', message: /404/.test(message) ? 'No published releases were found.' : 'The update check failed. Details are in the log.' })
+      this.log(`update check failed: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`)
+      return this.set(failedCheck(e, channel))
     }
   }
 

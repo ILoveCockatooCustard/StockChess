@@ -15,6 +15,8 @@ import { ELO_MAX, NATIVE_ELO_MIN, SAVE_SCHEMA_VERSION, newId, type Activation, t
 import { allocateTime, chooseMove } from '@shared/strength'
 import { material, other } from '@shared/tactics'
 
+const CLASSIC_STATE = initialAbilityState()
+
 export type SideConfig = { kind: 'human'; name: string; avatar: string } | { kind: 'bot'; bot: Bot }
 export interface TimeControl { baseMs: number; incMs: number; label: string }
 
@@ -155,7 +157,8 @@ export class Match {
   private bot(c: Color): Bot | null { const s = this.side(c); return s.kind === 'bot' ? s.bot : null }
   private role(c: Color): 'white' | 'black' { return c === 'w' ? 'white' : 'black' }
   private human(): Color | null { return COLORS.find((c) => this.side(c).kind === 'human') ?? null }
-  private eff(c: Color): Effective | null { const b = this.bot(c); return b ? effective(b, this.abilities[c]) : null }
+  /** A classic bot always plays at its own settings, whatever the ability state holds. */
+  private eff(c: Color): Effective | null { const b = this.bot(c); return b ? effective(b, b.classic ? CLASSIC_STATE : this.abilities[c]) : null }
   private ratingOf(c: Color): number | undefined { const e = this.eff(c); return e ? shownElo(e) : undefined }
   private elapsedMs(): number { return this.elapsed + (this.elapsedSince === null ? 0 : this.now() - this.elapsedSince) }
   private remaining(c: Color): number | null {
@@ -477,7 +480,7 @@ export class Match {
   /** Feed events to one bot's rules. Returns true if a rule made the bot speak. */
   private fire(c: Color, events: GameEvent[]): boolean {
     const bot = this.bot(c)
-    if (!bot || !this.config.abilities || !bot.abilities.length) {
+    if (!bot || bot.classic || !this.config.abilities || !bot.abilities.length) {
       if (bot && events.some((e) => e.type === 'botMoved')) this.abilities = { ...this.abilities, [c]: { ...this.abilities[c], botMoves: this.abilities[c].botMoves + 1 } }
       return false
     }
