@@ -9,6 +9,7 @@ published. The version number follows releases, not the original plan below.
 | --- | --- | --- |
 | 0.1.0 alpha | Everything marked done in the original plan | Released on 17 December 2026 |
 | 0.2.0 alpha | Classic, ability and custom bots; eight classic opponents; character select screen with filters and favourites; signed in-game updates | Released on 18 December 2026 |
+| 0.2.1 alpha | Ten review grades with StockChess icons on the board, an opening book, no update error while a release is being prepared | Prepared, waiting for approval to publish |
 
 ## Original plan
 
@@ -28,9 +29,7 @@ published. The version number follows releases, not the original plan below.
 
 ## Next
 
-- Collect feedback on 0.2.0
-- 0.2.1: review classes like online sites: brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss and blunder, with an icon on the moved piece. Done, not released
-- 0.2.1: while a newer tag has only a draft release, the update check in Settings reports an error instead of saying there is no update. GitHub's release feed lists the tag before the release is published. It clears once the release is published, as seen with 0.2.0
+- Collect feedback on 0.2.1
 - Collect feedback from players
 
 ## Left over from 0.8.0

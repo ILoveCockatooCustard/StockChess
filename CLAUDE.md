@@ -5,9 +5,9 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 ## Status
 
-- Version 0.2.0 Alpha. The version changes only when the owner approves a new release, however many roadmap items are done.
+- Version 0.2.1 Alpha, prepared and not yet published. The version changes only when the owner approves a new release, however many roadmap items are done.
 - v0.1.0 was published as a prerelease on 17 December 2026, v0.2.0 on 18 December 2026, the first signed release. Every new tag and every publication needs the owner's approval.
-- 0.2.0 and later update themselves from signed releases. 0.1.0 players install 0.2.0 by hand once.
+- 0.2.0 and later update themselves from signed releases. 0.1.0 players install a newer version by hand once.
 - GPL-3.0-or-later is confirmed by the owner.
 - The GitHub address in `package.json` and `README.md` is the live repository. The owner pushes `main` with GitHub Desktop. The credential stored on the development PC expired once; a temporary GitHub CLI device sign-in, revoked afterwards, works instead.
 - Commits use the owner's GitHub noreply address, set in this repository's Git config. Never commit with a personal address.
