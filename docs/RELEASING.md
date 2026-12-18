@@ -23,7 +23,7 @@ Nothing here is automatic without a maintainer's approval.
 10. **With approval**, publish the draft.
 11. From the public release page, without signing in, download the files and run `node scripts/sign-release.mjs --verify <folder>`.
 
-Between pushing a tag and publishing its release, games on the Stable channel may show an update error in Settings, because GitHub lists the tag before its release is public. Publish soon after the draft is checked.
+Between pushing a tag and publishing its release, GitHub lists the tag before its release is public. From 0.2.1, the game then says a new version is being prepared. 0.2.0 shows an update error in Settings instead, so publish soon after the draft is checked.
 
 Never move or reuse a published tag. Fix a bad release with a new patch version.
 

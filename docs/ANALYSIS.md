@@ -13,20 +13,20 @@ Evaluations become an expected score for the player to move, using the curve pub
 A forced mate counts as 100% or 0%. A move's **loss** is how much win% it gives away.
 
 Each move gets one class. The first rule that applies wins, from the top of the table down.
-The review shows the class's icon on the moved piece, in the move list and on the evaluation graph.
+The review shows the class's icon on the moved piece, in the move list and on the evaluation graph. Icons are hexagons like the StockChess logo: outlined for routine moves, filled for the moves worth stopping at. Each has its own symbol, so colour is never the only cue. !!, !, ?!, ? and ?? are standard chess notation.
 
 | Class | Icon | Rule |
 | --- | --- | --- |
-| Book | open book | The position reached is in the opening book, within the first 40 half-moves, and the move loses less than 10% |
-| Brilliant | !! | A sacrifice of at least 2 pawns' worth of material that loses less than 2%, and leaves the mover at 45% or better. Not given when the mover was winning anyway (97% or more) and the second choice also won |
-| Great | ! | Loses less than 2%, and the engine's second choice was at least 10% worse. Not given for the only legal move or for taking back a piece that was just captured |
-| Miss | ✕ | Loses 10% or more right after the opponent's mistake, miss or blunder, but leaves the mover no more than 5% worse off than before that error: the chance is given back |
-| Best | ★ | The engine's first choice |
-| Excellent | thumbs up | Loses less than 2% |
-| Good | ✓ | 2% to 5% |
+| Book | three lines of theory | The position reached is in the opening book, within the first 40 half-moves, and the move loses less than 10% |
+| Brilliant | !! on solid emerald | A sacrifice of at least 2 pawns' worth of material that loses less than 2%, and leaves the mover at 45% or better. Not given when the mover was winning anyway (97% or more) and the second choice also won |
+| Great | ! on solid violet | Loses less than 2%, and the engine's second choice was at least 10% worse. Not given for the only legal move or for taking back a piece that was just captured |
+| Miss | broken ring, solid pink | Loses 10% or more right after the opponent's mistake, miss or blunder, but leaves the mover no more than 5% worse off than before that error: the chance is given back |
+| Best | the rising line from the logo | The engine's first choice |
+| Excellent | two chevrons | Loses less than 2% |
+| Good | one chevron | 2% to 5% |
 | Inaccuracy | ?! | 5% to 10% |
-| Mistake | ? | 10% to 15% |
-| Blunder | ?? | 15% or more |
+| Mistake | ? on solid orange | 10% to 15% |
+| Blunder | ?? on solid red | 15% or more |
 
 A **sacrifice** is worked out with the rules of chess only. It is material the opponent could then
 win straight away: the moved piece, if it can be taken and is worth more than the cheapest piece

@@ -15,7 +15,10 @@ export function updatePlan(version: string, channel: 'stable' | 'beta'): { allow
 
 /** electron-updater's codes for "no release of the requested kind exists". */
 export const NO_RELEASE_CODES = ['ERR_UPDATER_LATEST_VERSION_NOT_FOUND', 'ERR_UPDATER_NO_PUBLISHED_VERSIONS']
-const OFFLINE = /ENOTFOUND|ERR_INTERNET|ERR_NAME|ETIMEDOUT|ECONN|ERR_NETWORK|ERR_CONNECTION|EAI_AGAIN/i
+/** electron-updater's code when the newest release has no update information to download. */
+export const RELEASE_NOT_READY_CODE = 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND'
+export const RELEASE_NOT_READY = 'A new version is being prepared and cannot be downloaded yet. Check again later.'
+const OFFLINE =/ENOTFOUND|ERR_INTERNET|ERR_NAME|ETIMEDOUT|ECONN|ERR_NETWORK|ERR_CONNECTION|EAI_AGAIN/i
 
 export function failedCheck(e: unknown, channel: 'stable' | 'beta'): UpdateState {
   const code = typeof e === 'object' && e !== null && 'code' in e ? String((e as { code: unknown }).code) : ''
@@ -23,6 +26,9 @@ export function failedCheck(e: unknown, channel: 'stable' | 'beta'): UpdateState
   if (NO_RELEASE_CODES.includes(code)) {
     return { status: 'unavailable', reason: channel === 'stable' ? 'There is no stable release yet. Choose the Beta channel to hear about alpha and beta versions.' : 'No releases have been published yet.' }
   }
+  // GitHub's release feed lists a new tag as soon as it is pushed, before its release is published.
+  // Its files cannot be downloaded yet, so for now there is nothing to update to.
+  if (code === RELEASE_NOT_READY_CODE) return { status: 'unavailable', reason: RELEASE_NOT_READY }
   if (OFFLINE.test(message)) return { status: 'offline' }
   return { status: 'error', message: /\b404\b/.test(message) ? 'No published releases were found.' : 'The update check failed. Details are in the log.' }
 }

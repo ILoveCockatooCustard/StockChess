@@ -74,6 +74,8 @@ const server = createServer((req, res) => {
   const send = (body, type = 'application/octet-stream') => res.writeHead(200, { 'content-type': type, 'content-length': body.length }).end(body)
   const dir = mode === 'downgrade' ? A : B
   const rel = mode === 'downgrade' ? relA : relB
+  // A release that is listed but not published yet: its files cannot be downloaded.
+  if (mode === 'draft') return res.writeHead(404).end()
   if (name === 'latest.yml') return send(Buffer.from(variants[mode] ?? readFileSync(path.join(dir, 'latest.yml'), 'utf8')), 'text/yaml')
   if (name === 'SHA256SUMS.txt') return send(rel.sums, 'text/plain')
   if (name === 'SHA256SUMS.txt.sig') return mode === 'unsigned' ? res.writeHead(404).end() : send(mode === 'forged' ? forgedSig : rel.sig, 'text/plain')
@@ -159,6 +161,10 @@ try {
   await unlisten()
   check('offline is reported as offline', (await checkUpdate(g.page)).status === 'offline')
   await listen()
+  mode = 'draft'
+  const draft = await checkUpdate(g.page)
+  check('a release that is not published yet is not an error', draft.status === 'unavailable' && /being prepared/.test(draft.reason), JSON.stringify(draft))
+  check('Settings explains it', /being prepared/.test(await g.page.getByTestId('update-state').textContent()))
   for (const [m, re] of [['unsigned', /not signed/], ['forged', /not valid/], ['replay', /not valid/], ['notes', /does not match its signature/], ['evil', /does not match its signature/]]) {
     mode = m
     const s = await checkUpdate(g.page)

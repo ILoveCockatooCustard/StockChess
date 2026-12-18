@@ -3,9 +3,11 @@
   --ink: #eaf2ee; --ink-2: #a9b9b2; --ink-3: #7d8f87;
   --em: #2ed39a; --em-2: #1fa876; --em-deep: #0c4a36; --amber: #c98500;
   --warn: #e0b23c; --serious: #ec835a; --critical: #e5484d;
-  /* Review classes. Each also has its own symbol, so colour is never the only cue. */
-  --c-brilliant: #16a594; --c-great: #4a7fd4; --c-best: #4fa043; --c-excellent: #6fae5e; --c-good: #7d9078;
-  --c-book: #a17a52; --c-inaccuracy: #e0b23c; --c-mistake: #e0703f; --c-miss: #c2457f; --c-blunder: #e5484d;
+  /* Review classes, from the StockChess palette: the logo's emerald for good play, violet for great,
+     warm colours for errors. Each class also has its own symbol, so colour is never the only cue. */
+  --c-brilliant: #56f0b4; --c-great: #b39dff; --c-best: #2ed39a; --c-excellent: #8fdcbb; --c-good: #a9b9b2;
+  --c-book: #d8bc8a; --c-inaccuracy: #e0b23c; --c-mistake: #f08a5d; --c-miss: #e47ad0; --c-blunder: #ff5a60;
+  --hex-dark: #0e1412;
   --display: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
   --body: 'Segoe UI', system-ui, sans-serif;
   --cut: polygon(0 0, calc(100% - .8rem) 0, 100% .8rem, 100% 100%, .8rem 100%, 0 calc(100% - .8rem));
@@ -113,11 +115,12 @@ select { width: auto; min-width: 9rem; cursor: pointer; } select option { backgr
 .speech { position: relative; background: #eef5f1; color: #13201b; padding: .55rem .8rem; border-radius: .3rem; animation: pop .3s cubic-bezier(.2, 1.3, .4, 1); font-size: .95rem; } .speech::before { content: ''; position: absolute; top: -.4rem; left: 1.6rem; border: .4rem solid transparent; border-top: 0; border-bottom-color: #eef5f1; }
 .coach { display: grid; grid-template-columns: 3.4rem 1fr; gap: .8rem; background: rgba(20, 30, 34, .9); padding: .8rem; box-shadow: inset 0 .16rem #5b8ea3; max-height: 14rem; overflow: auto; } .coach p { font-size: .93rem; margin-top: .2rem; animation: fade .4s; } .coach.warning { box-shadow: inset 0 .16rem var(--warn); } .coach.criticism { box-shadow: inset 0 .16rem var(--serious); } .coach.praise { box-shadow: inset 0 .16rem var(--em); }
 .opening { color: var(--ink-2); font-size: .95rem; min-height: 1.4rem; } .moves { flex: 1; min-height: 5rem; overflow: auto; background: var(--panel); padding: .6rem; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: .05rem .3rem; } .move-wrap { display: flex; align-items: center; } .move-wrap i { width: 2rem; color: var(--ink-3); font-style: normal; font-size: .85rem; } .move-wrap:nth-child(even) i { display: none; } .moves button { flex: 1; text-align: left; padding: .14rem .5rem; font-weight: 600; border-radius: .15rem; } .moves button:hover { background: #26332e; } .moves .now { background: #1d4637; } .moves sup { margin-left: .15rem; font-size: .7em; } .empty { grid-column: 1 / -1; color: var(--ink-3); }
-.cls-brilliant { color: #4fd8c6; } .cls-great { color: #86adf0; } .cls-best { color: #7fd06f; } .cls-excellent { color: #a3d394; } .cls-book { color: #d0aa80; } .cls-inaccuracy { color: var(--warn); } .cls-mistake { color: var(--serious); } .cls-miss { color: #ea7fb1; } .cls-blunder { color: #ff7a7d; }
-.class-icon { display: inline-block; width: 1.15rem; height: 1.15rem; flex: none; vertical-align: -.2rem; overflow: visible; } .class-icon circle { fill: var(--c, #555); } .class-icon .glyph { fill: #fff; color: #fff; } .class-icon text { font-family: var(--display); }
+.cls-brilliant { color: var(--c-brilliant); } .cls-great { color: var(--c-great); } .cls-best { color: var(--c-best); } .cls-excellent { color: var(--c-excellent); } .cls-book { color: var(--c-book); } .cls-inaccuracy { color: var(--c-inaccuracy); } .cls-mistake { color: var(--c-mistake); } .cls-miss { color: var(--c-miss); } .cls-blunder { color: var(--c-blunder); }
+.class-icon { display: inline-block; width: 1.2rem; height: 1.2rem; flex: none; vertical-align: -.22rem; overflow: visible; } .class-icon .hex { fill: var(--hex-dark); stroke: var(--c, #888); stroke-width: 1.7; stroke-linejoin: round; } .class-icon .glyph { fill: var(--c, #888); color: var(--c, #888); } .class-icon text { font-family: var(--display); }
+.class-icon.solid .hex { fill: var(--c); stroke: color-mix(in srgb, var(--c) 55%, #fff); } .class-icon.solid .glyph { fill: var(--hex-dark); color: var(--hex-dark); } .ci-brilliant.solid .hex { filter: drop-shadow(0 0 1.2px var(--c-brilliant)); }
 .ci-brilliant { --c: var(--c-brilliant); } .ci-great { --c: var(--c-great); } .ci-best { --c: var(--c-best); } .ci-excellent { --c: var(--c-excellent); } .ci-good { --c: var(--c-good); } .ci-book { --c: var(--c-book); } .ci-inaccuracy { --c: var(--c-inaccuracy); } .ci-mistake { --c: var(--c-mistake); } .ci-miss { --c: var(--c-miss); } .ci-blunder { --c: var(--c-blunder); }
-.ci-inaccuracy .glyph { fill: #1d1700; color: #1d1700; } .class-icon.mini { width: .95rem; height: .95rem; margin-right: .25rem; vertical-align: -.15rem; }
-.chart .class-icon text { fill: inherit; font-size: 11px; } .chart .class-icon circle { stroke: #121816; stroke-width: 1.6; }
+.class-icon.mini { width: .95rem; height: .95rem; margin-right: .25rem; vertical-align: -.15rem; }
+.chart .class-icon text { fill: inherit; font-size: 10px; }
 .cell.badge { z-index: 3; } .cell.badge .class-icon { position: absolute; top: -12%; right: -12%; width: 44%; height: 44%; filter: drop-shadow(0 .08rem .12rem rgba(0, 0, 0, .55)); animation: badge-pop .32s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes badge-pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

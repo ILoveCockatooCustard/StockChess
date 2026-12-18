@@ -9,6 +9,9 @@ import {
   checkFile, checkMetadata, cleanNotes, compareVersions, downloadVerified, installerName, metadataName, parseKeys, parseSums, parseUpdateSource,
   portableName, releaseFileUrl, signatureValid, signedMessage, signedSums, UpdateRefused, updateRefusal, type UpdateSource
 } from '../../src/main/update-verify'
+import { HttpError } from 'builder-util-runtime'
+import { GitHubProvider } from 'electron-updater/out/providers/GitHubProvider'
+import { failedCheck, NO_RELEASE_CODES, RELEASE_NOT_READY, RELEASE_NOT_READY_CODE } from '@shared/updates'
 
 const keys = () => { const k = generateKeyPairSync('ed25519'); return { priv: k.privateKey, pub: k.publicKey.export({ type: 'spki', format: 'der' }).toString('base64') } }
 const owner = keys(); const attacker = keys(); const next = keys()
@@ -188,5 +191,46 @@ describe('the key compiled into the game', () => {
     const k = parseKeys(text)
     expect(k).toHaveLength(1)
     expect(Buffer.from(k[0], 'base64')).toHaveLength(44)
+  })
+})
+
+// While a new tag has only a draft release, GitHub's feed already lists the tag but its files
+// cannot be downloaded. This drives electron-updater's own GitHub provider through that window.
+describe('the release window', () => {
+  const tag = (v: string) => `<entry><id>tag:github.com,2008:Repository/1/v${v}</id><updated>2026-12-18T00:00:00Z</updated><link rel="alternate" type="text/html" href="https://github.com/o/r/releases/tag/v${v}"/><title>StockChess v${v}</title><content type="html">Notes</content></entry>`
+  const feed = `<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom">${tag(V)}${tag('0.2.0')}</feed>`
+  const provider = (published: boolean, stable: boolean) => {
+    const requested: string[] = []
+    const executor = {
+      request: async (o: { path: string }) => {
+        requested.push(o.path)
+        if (o.path.endsWith('/releases.atom')) return feed
+        // With no stable release, GitHub redirects /releases/latest to the release list (checked on 18 December 2026).
+        if (o.path.endsWith('/releases/latest')) return '{"payload":{"releasesIndexRoute":{}}}'
+        if (published && o.path.endsWith(`/download/v${V}/latest.yml`)) return LATEST
+        throw new HttpError(404)
+      }
+    }
+    const updater = { allowPrerelease: !stable, currentVersion: '0.2.0', channel: null, fullChangelog: false }
+    return { requested, p: new GitHubProvider({ provider: 'github', owner: 'o', repo: 'r' } as never, updater as never, { executor, platform: 'win32', isUseMultipleRangeRequest: false } as never) }
+  }
+  it('reports a release being prepared, not an error', async () => {
+    const { p, requested } = provider(false, false)
+    const e = await p.getLatestVersion().then(() => null, (x: unknown) => x)
+    expect((e as { code?: string }).code).toBe(RELEASE_NOT_READY_CODE)
+    expect(requested.some((r) => r.endsWith(`/download/v${V}/latest.yml`))).toBe(true)
+    for (const channel of ['stable', 'beta'] as const) expect(failedCheck(e, channel)).toEqual({ status: 'unavailable', reason: RELEASE_NOT_READY })
+  })
+  it('on Stable, no stable release still falls back to prereleases first', async () => {
+    const e = await provider(false, true).p.getLatestVersion().then(() => null, (x: unknown) => x)
+    // A code that makes the updater try again with prereleases, which then reach the case above.
+    expect(NO_RELEASE_CODES).toContain((e as { code?: string }).code)
+  })
+  it('finds the update once the release is published', async () => {
+    const info = await provider(true, false).p.getLatestVersion()
+    expect(info.version).toBe(V)
+  })
+  it('other missing files are still errors', () => {
+    expect(failedCheck(Object.assign(new Error('HttpError: 404 Not Found'), { code: 'HTTP_ERROR_404' }), 'stable').status).toBe('error')
   })
 })
