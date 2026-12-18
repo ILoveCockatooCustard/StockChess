@@ -200,7 +200,7 @@ select { width: auto; min-width: 9rem; cursor: pointer; } select option { backgr
 .char-profile .portrait { position: relative; z-index: 0; } .char-profile .portrait::after { content: ''; position: absolute; inset: -1rem; z-index: -1; background: radial-gradient(circle, rgba(46, 211, 154, .3), transparent 65%); }
 .char-profile .portrait .avatar { box-shadow: 0 .8rem 2.4rem #000b; border-radius: .4rem; }
 .profile-head { display: grid; align-content: center; gap: .35rem; } .profile-head > small { text-transform: uppercase; letter-spacing: .08em; color: var(--em); font-weight: 600; }
-.profile-title { display: flex; align-items: center; gap: .6rem; } .profile-title h2 { font-size: 2rem; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.profile-title h2 { font-size: 1.75rem; line-height: 1.05; padding-right: 2.4rem; } .profile-title .fav.big { position: absolute; top: .8rem; right: .8rem; }
 .profile-rating { display: flex; align-items: baseline; gap: .35rem; flex-wrap: wrap; } .profile-rating strong { font: 700 1.8rem var(--display); color: var(--em); font-variant-numeric: tabular-nums; } .profile-rating span { color: var(--ink-2); font-weight: 600; }
 .profile-rating em { flex-basis: 100%; font-style: normal; font-size: .82rem; color: var(--ink-2); } .profile-rating em.rating-simulated { color: var(--warn); }
 .badges { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; } .badges li { padding: .15rem .6rem; background: #1d2824; font-size: .85rem; color: var(--ink-2); } .badges .steady { color: #9df0cf; background: #14352b; } .badges .warn { color: #ffe2a3; background: #3a2e12; }
