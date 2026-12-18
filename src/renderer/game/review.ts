@@ -1,8 +1,8 @@
 // Full-game analysis plus PGN import and export.
 import { Chess } from 'chess.js'
-import { analyseMoves, type PositionEval } from '@shared/analysis'
-import type { EngineApi } from '@shared/engine-types'
-import { SAVE_SCHEMA_VERSION, newId, type MatchRecord, type MoveAnalysis } from '@shared/schema'
+import { analyseMoves, moveFacts, type MoveFacts, type PositionEval } from '@shared/analysis'
+import type { EngineApi, EngineLine } from '@shared/engine-types'
+import { SAVE_SCHEMA_VERSION, newId, type Eval, type MatchRecord, type MoveAnalysis } from '@shared/schema'
 import { uciToMove } from '@shared/tactics'
 
 /** FEN of every position, starting with the initial one. */
@@ -22,17 +22,29 @@ export async function analyseGame(m: MatchRecord, engine: EngineApi, onProgress:
     if (c.isCheckmate()) out.push({ eval: { mate: white ? -0.5 : 0.5 } })
     else if (c.isGameOver()) out.push({ eval: { cp: 0 } })
     else {
-      const r = await engine.search('analysis', { fen, depth: 16, movetime: 400 })
+      // Two lines: the second choice shows whether the played move was the only good one.
+      const r = await engine.search('analysis', { fen, depth: 16, movetime: 450, multipv: 2 })
       if (!r || cancelled()) return null
-      const l = r.lines[0]; const s = white ? 1 : -1
+      const s = white ? 1 : -1
+      const toEval = (l: EngineLine | undefined): Eval => (l?.mate !== undefined ? { mate: l.mate * s } : { cp: (l?.cp ?? 0) * s })
+      const first = r.lines.find((l) => l.multipv === 1) ?? r.lines[0]
+      const second = r.lines.find((l) => l.multipv === 2)
       out.push({
-        eval: l?.mate !== undefined ? { mate: l.mate * s } : { cp: (l?.cp ?? 0) * s },
+        eval: toEval(first), ...(second ? { second: toEval(second) } : {}),
         best: r.best ?? undefined, bestSan: r.best ? uciToMove(fen, r.best)?.san : undefined
       })
     }
     onProgress(out.length, fens.length)
   }
-  return analyseMoves(out, m.moves.map((x) => x.uci), new Chess(m.startFen).turn())
+  return analyseMoves(out, m.moves.map((x) => x.uci), new Chess(m.startFen).turn(), factsOf(m))
+}
+
+/** Book, sacrifice and recapture facts for every move. */
+export function factsOf(m: MatchRecord): MoveFacts[] {
+  const c = new Chess(m.startFen)
+  for (const x of m.moves) c.move(x.san)
+  const played = c.history({ verbose: true })
+  return played.map((mv, i) => moveFacts(mv, i + 1, played[i - 1]))
 }
 
 export function toPgn(m: MatchRecord): string {

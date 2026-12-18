@@ -36,9 +36,11 @@ describe('analysis maths', () => {
       [{ eval: { cp: 0 }, best: 'e2e4' }, { eval: { cp: 20 }, best: 'e7e5' }, { eval: { cp: 600 }, best: 'd1h5' }, { eval: { cp: 0 } }],
       ['e2e4', 'f7f6', 'a2a3']
     )
-    expect(a.map((m) => m.cls)).toEqual(['best', 'blunder', 'blunder'])
+    // White gives back the gift but is no worse than before Black's blunder: a miss.
+    expect(a.map((m) => m.cls)).toEqual(['best', 'blunder', 'miss'])
     expect(a[2].missed).toBe(true)
     expect(summarise(a, 'b').counts.blunder).toBe(1)
+    expect(summarise(a, 'w').counts.miss).toBe(1)
     expect(summarise(a, 'w').missed).toBe(1)
   })
 })

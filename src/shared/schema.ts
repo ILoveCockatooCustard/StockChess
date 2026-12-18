@@ -5,7 +5,10 @@ import { z } from 'zod'
 /** Versioned independently of the application version. */
 export const BOT_SCHEMA_VERSION = 3
 export const COACH_SCHEMA_VERSION = 2
-export const SAVE_SCHEMA_VERSION = 2
+/** 3 adds the review classes brilliant, great, book and miss, and `analysisVersion`. */
+export const SAVE_SCHEMA_VERSION = 3
+/** Raised when the review rules change, so the review screen can offer a fresh analysis. */
+export const ANALYSIS_VERSION = 2
 
 export const ELO_MIN = 100
 export const ELO_MAX = 3190
@@ -273,8 +276,11 @@ export const activationSchema = z.object({
 })
 export type Activation = z.infer<typeof activationSchema>
 
-export const MOVE_CLASSES = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'] as const
+/** In display order, best first. Brilliant, great, book and miss come only from the full review. */
+export const MOVE_CLASSES = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'] as const
 export type MoveClass = (typeof MOVE_CLASSES)[number]
+/** The classes live play gives, from the loss alone. */
+export type LiveClass = Extract<MoveClass, 'best' | 'excellent' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'>
 
 export const moveAnalysisSchema = z.object({
   evalAfter: evalSchema,
@@ -301,6 +307,8 @@ export const matchSchema = z.object({
   moves: z.array(z.object({ san: text(12), uci: text(6), whiteElo: z.number().optional(), blackElo: z.number().optional() })).max(2000),
   activations: z.array(activationSchema).max(5000).default([]),
   analysis: z.array(moveAnalysisSchema).max(2000).optional(),
+  /** Review rules the analysis was made with. Absent: before ANALYSIS_VERSION 2. */
+  analysisVersion: z.number().int().min(1).optional(),
   /** Protected from the history limit. */
   keep: z.boolean().default(false)
 })

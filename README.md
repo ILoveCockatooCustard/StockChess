@@ -22,7 +22,7 @@
 - **Bot battles**, tournaments and a leaderboard.
 - **Autosave.** Close the game at any time and continue later.
 - **Make it yours** with custom boards, pieces, music, name and avatar.
-- **Analysis** with accuracy, move grades, graphs and replay. [How it works](docs/ANALYSIS.md).
+- **Analysis** with accuracy, graphs and replay. Every move is graded brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss or blunder, with an icon on the board. [How it works](docs/ANALYSIS.md).
 - **Safe updates.** The game updates itself, but only with releases signed by the owner.
 - **Yours.** Offline, free, no account, no tracking. Share bots and coaches as files.
 

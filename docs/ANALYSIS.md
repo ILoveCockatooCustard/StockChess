@@ -1,7 +1,8 @@
 # How analysis works
 
-A separate, full-strength Stockfish evaluates every position to depth 16 or for 0.4 seconds,
-whichever comes first.
+A separate, full-strength Stockfish evaluates every position to depth 16 or for 0.45 seconds,
+whichever comes first. It looks at its two best moves, so the review knows how much worse the
+second choice was.
 
 ## Expected score
 
@@ -11,16 +12,38 @@ Evaluations become an expected score for the player to move, using the curve pub
 
 A forced mate counts as 100% or 0%. A move's **loss** is how much win% it gives away.
 
-| Class | Rule |
-| --- | --- |
-| Best | The engine's first choice |
-| Excellent | Loses less than 2% |
-| Good | 2% to 5% |
-| Inaccuracy | 5% to 10% |
-| Mistake | 10% to 15% |
-| Blunder | 15% or more |
+Each move gets one class. The first rule that applies wins, from the top of the table down.
+The review shows the class's icon on the moved piece, in the move list and on the evaluation graph.
 
-A **missed opportunity** is a reply that loses 10% or more right after the opponent's mistake or blunder.
+| Class | Icon | Rule |
+| --- | --- | --- |
+| Book | open book | The position reached is in the opening book, within the first 40 half-moves, and the move loses less than 10% |
+| Brilliant | !! | A sacrifice of at least 2 pawns' worth of material that loses less than 2%, and leaves the mover at 45% or better. Not given when the mover was winning anyway (97% or more) and the second choice also won |
+| Great | ! | Loses less than 2%, and the engine's second choice was at least 10% worse. Not given for the only legal move or for taking back a piece that was just captured |
+| Miss | ✕ | Loses 10% or more right after the opponent's mistake, miss or blunder, but leaves the mover no more than 5% worse off than before that error: the chance is given back |
+| Best | ★ | The engine's first choice |
+| Excellent | thumbs up | Loses less than 2% |
+| Good | ✓ | 2% to 5% |
+| Inaccuracy | ?! | 5% to 10% |
+| Mistake | ? | 10% to 15% |
+| Blunder | ?? | 15% or more |
+
+A **sacrifice** is worked out with the rules of chess only. It is material the opponent could then
+win straight away: the moved piece, if it can be taken and is worth more than the cheapest piece
+that takes it (or is not defended), less anything the move captured; or another piece the move left
+undefended or attacked by something cheaper. It does not look further ahead, so some deep
+sacrifices are missed and some offers that cannot really be taken are counted.
+
+The **opening book** is a hand-written list of main lines in `src/shared/book.ts`, about 160 lines
+from the common openings. Positions are compared, so move orders that transpose count too. It is
+much smaller than an online database, so rarer but sound opening moves are graded by the engine
+instead.
+
+Other sites use their own, unpublished rules. StockChess's classes are similar in spirit but will
+not always agree with them.
+
+Reviews made before 0.2.1 keep their old classes. The review screen says so and offers to analyse
+the game again.
 
 ## Accuracy
 

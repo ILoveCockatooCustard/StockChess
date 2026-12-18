@@ -6,6 +6,19 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The game review grades moves as Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder. Brilliant is a sound sacrifice, Great is the only good move, Book is known opening theory, and Miss is a chance the opponent gave you that you let slip.
+- Each grade has its own icon, shown on the corner of the moved piece, in the move list, in the summary table and on the evaluation graph.
+- An opening book of about 160 main lines, so opening theory is recognised even when moves come in another order.
+- The review says what a grade means and, for older reviews, offers to analyse the game again with the new grades.
+
+### Changed
+
+- The review looks at Stockfish's two best moves in every position, so a full analysis takes slightly longer.
+- The review's Missed opportunities row is replaced by the Miss grade.
+- Match files use save format 3. Format 2 files are upgraded automatically and the originals are kept in the backups folder. StockChess 0.2.0 leaves format 3 files untouched instead of reading them.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

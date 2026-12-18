@@ -8,7 +8,7 @@ import { DEFAULT_BOTS } from '@shared/defaults'
 import { parseBot } from '@shared/migrations'
 import { OPENINGS } from '@shared/openings'
 import { botCategory, categoryFor, difficultyOf, ratingKind, selectRoster, strengthChanges, toggleFavourite } from '@shared/roster'
-import { BOT_SCHEMA_VERSION, botSchema, ruleSchema, type Bot } from '@shared/schema'
+import { BOT_SCHEMA_VERSION, SAVE_SCHEMA_VERSION, botSchema, ruleSchema, type Bot } from '@shared/schema'
 import { failedCheck, isPrerelease, updatePlan } from '@shared/updates'
 import { Storage } from '../../src/main/storage'
 import { Match, unfinishedConfig } from '../../src/renderer/game/match'
@@ -178,6 +178,7 @@ describe('version 2 saves from v0.1.0', () => {
   })
   it('the unfinished match resumes with its abilities intact', async () => {
     const u = copy().s.unfinished()!
+    expect(u.schemaVersion).toBe(SAVE_SCHEMA_VERSION)
     expect(u.bot).toMatchObject({ name: 'Grumpy Gary', schemaVersion: BOT_SCHEMA_VERSION, classic: false, abilities: [{ id: 'rage' }] })
     expect(u.moves).toHaveLength(4)
     const m = new Match(unfinishedConfig(u, 1000), new FakeEngine(), { rng: () => 0.5, restore: u })

@@ -67,7 +67,7 @@ export function coachOnMove(coach: Coach, p: PlayedMove, rng: () => number = Mat
   // Strict coaches react to smaller errors: 4 points at 100, 16 points at 0.
   const threshold = 16 - coach.strictness * 0.12
   if (p.loss < threshold) {
-    const praiseworthy = p.cls === 'best' || p.cls === 'excellent'
+    const praiseworthy = p.cls === 'brilliant' || p.cls === 'great' || p.cls === 'best' || p.cls === 'excellent'
     if (!praiseworthy || rng() * 300 > coach.frequency * (1.3 - coach.strictness / 100)) return null
     const why = p.cls === 'best' ? `${p.move.san} is the engine’s first choice.` : `${p.move.san} keeps your position healthy.`
     return { text: `${voice(coach, 'praise', rng)} ${why}${quip(coach, rng)}`, tone: 'praise' }

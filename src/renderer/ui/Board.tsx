@@ -1,6 +1,8 @@
 import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
+import type { MoveClass } from '@shared/schema'
 import { useStore } from '../store'
+import { ClassIcon } from './marks'
 import { Piece } from './pieces'
 
 interface Tracked { id: number; sq: string; type: PieceSymbol; color: Color }
@@ -30,13 +32,15 @@ interface Props {
   /** The last move took a piece: shows a burst on its target square. */
   captured?: boolean
   arrow?: { from: string; to: string } | null
+  /** A review class icon on the corner of a square. */
+  badge?: { square: string; cls: MoveClass } | null
   checkSquare?: string | null
   /** Omit for a read-only board. */
   legal?: (from: string) => LegalTarget[]
   onMove?: (from: string, to: string, promotion?: string) => void
 }
 
-export const Board = memo(function Board({ fen, flipped = false, lastMove, captured, arrow, checkSquare, legal, onMove }: Props) {
+export const Board = memo(function Board({ fen, flipped = false, lastMove, captured, arrow, badge, checkSquare, legal, onMove }: Props) {
   const pieceTheme = useStore((s) => s.settings.pieceTheme)
   const customPieces = useStore((s) => s.settings.customPieces)
   const boardTheme = useStore((s) => s.settings.boardTheme)
@@ -115,6 +119,7 @@ export const Board = memo(function Board({ fen, flipped = false, lastMove, captu
         )
       })}
       {captured && lastMove && <div key={fen} className="cell burst" style={at(lastMove.to)} aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg` } as CSSProperties} />)}</div>}
+      {badge && <div key={`badge-${fen}`} className="cell badge" style={at(badge.square)} data-testid="class-badge" data-cls={badge.cls}><ClassIcon cls={badge.cls} label /></div>}
       {arrow && <Arrow from={xy(arrow.from)} to={xy(arrow.to)} />}
       <div className="files" aria-hidden="true">{[...files].map((f) => <span key={f}>{f}</span>)}</div>
       <div className="ranks" aria-hidden="true">{[...ranks].map((r) => <span key={r}>{r}</span>)}</div>

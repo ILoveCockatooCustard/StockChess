@@ -3,7 +3,7 @@
 //
 // Termination: within one batch every rule may activate at most once, including
 // through "activate another ability", so rule chains cannot loop.
-import { ELO_MAX, type AbilityRule, type Action, type Bot, type Condition, type PackedAbilities, type Trigger } from './schema'
+import { ELO_MAX, type AbilityRule, type Action, type Bot, type Condition, type LiveClass, type PackedAbilities, type Trigger } from './schema'
 
 export type GameEvent =
   | { type: 'matchStart' }
@@ -15,7 +15,7 @@ export type GameEvent =
   | { type: 'botMoved' }
   /** The bot is about to choose a move. */
   | { type: 'turnStart' }
-  | { type: 'playerQuality'; cls: 'best' | 'excellent' | 'good' | 'inaccuracy' | 'mistake' | 'blunder' }
+  | { type: 'playerQuality'; cls: LiveClass }
   | { type: 'evalChange'; delta: number }
   | { type: 'hint' }
 

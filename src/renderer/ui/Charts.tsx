@@ -2,6 +2,7 @@
 import { useState, type PointerEvent } from 'react'
 import { formatEval, winPercent } from '@shared/analysis'
 import { ELO_MAX, type MatchRecord, type MoveAnalysis } from '@shared/schema'
+import { CLASS_NAME, ClassIcon } from './marks'
 
 const W = 600
 const H = 120
@@ -19,7 +20,8 @@ function useHover(n: number, onSelect: (ply: number) => void) {
 }
 const Cursor = ({ ply, n, soft }: { ply: number; n: number; soft?: boolean }) => <line className={`cursor ${soft ? 'soft' : ''}`} x1={x(ply, n)} x2={x(ply, n)} y1={PAD.t} y2={H - PAD.b} />
 const moveLabel = (m: MatchRecord, ply: number) => (ply === 0 ? 'Start' : `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'} ${m.moves[ply - 1]?.san ?? ''}`)
-const COLOR = { inaccuracy: 'var(--warn)', mistake: 'var(--serious)', blunder: 'var(--critical)' } as Record<string, string>
+/** Marked on the graph: the rare classes, good and bad. */
+const MARKED = new Set(['brilliant', 'great', 'inaccuracy', 'mistake', 'miss', 'blunder'])
 
 export function EvalGraph({ match, analysis, ply, onSelect }: { match: MatchRecord; analysis: MoveAnalysis[]; ply: number; onSelect: (p: number) => void }) {
   const n = analysis.length
@@ -31,12 +33,12 @@ export function EvalGraph({ match, analysis, ply, onSelect }: { match: MatchReco
   const a = analysis[shown - 1]
   return (
     <figure className="chart">
-      <figcaption>Evaluation <span>{moveLabel(match, shown)} · {a ? formatEval(a.evalAfter) : '0.0'}{a ? ` · ${a.cls}` : ''}</span></figcaption>
+      <figcaption>Evaluation <span>{moveLabel(match, shown)} · {a ? formatEval(a.evalAfter) : '0.0'}{a ? ` · ${CLASS_NAME[a.cls]}` : ''}</span></figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Evaluation after every move, White’s expected score" {...bind}>
         {[0, 50, 100].map((v) => <g key={v}><line className="grid" x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} /><text x={PAD.l - 5} y={y(v) + 3} textAnchor="end">{v}%</text></g>)}
         <polygon className="eval-area" points={`${x(0, n)},${y(50)} ${line} ${x(n, n)},${y(50)}`} />
         <polyline className="eval-line" points={line} />
-        {analysis.map((m, i) => COLOR[m.cls] && <circle key={i} cx={x(i + 1, n)} cy={y(pts[i + 1])} r={4} fill={COLOR[m.cls]} className="ring" />)}
+        {analysis.map((m, i) => MARKED.has(m.cls) && <ClassIcon key={i} cls={m.cls} at={{ x: x(i + 1, n), y: y(pts[i + 1]), size: 13 }} />)}
         <Cursor ply={ply} n={n} />{hover !== null && <Cursor ply={hover} n={n} soft />}
       </svg>
     </figure>

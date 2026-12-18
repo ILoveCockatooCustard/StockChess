@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { summarise } from '@shared/analysis'
 import { nameOpening } from '@shared/openings'
-import { MOVE_CLASSES, type MatchRecord } from '@shared/schema'
+import { ANALYSIS_VERSION, MOVE_CLASSES, type MatchRecord, type MoveClass } from '@shared/schema'
 import { analyseGame, fromPgn, positionsOf, toPgn } from '../game/review'
 import { api, errorText, useStore } from '../store'
 import { audio } from '../game/audio'
@@ -10,6 +10,7 @@ import { Board, kingSquare } from '../ui/Board'
 import { EloGraph, EvalGraph } from '../ui/Charts'
 import { Button, Modal, Stage } from '../ui/controls'
 import { activationChange, EvalBar, MoveList } from '../ui/hud'
+import { CLASS_PLURAL, ClassIcon } from '../ui/marks'
 import { HistoryList } from './History'
 
 function ImportPgn({ onClose }: { onClose: () => void }) {
@@ -41,7 +42,18 @@ export function AnalysisScreen({ matchId }: { matchId?: string }) {
   )
 }
 
-const LABEL: Record<string, string> = { best: 'Best moves', excellent: 'Excellent', good: 'Good', inaccuracy: 'Inaccuracies', mistake: 'Mistakes', blunder: 'Blunders' }
+const VERDICT: Record<MoveClass, string> = {
+  brilliant: 'is brilliant', great: 'is a great move', best: 'is the best move', excellent: 'is excellent', good: 'is good',
+  book: 'is a book move', inaccuracy: 'is an inaccuracy', mistake: 'is a mistake', miss: 'is a miss', blunder: 'is a blunder'
+}
+const WHY: Partial<Record<MoveClass, string>> = {
+  brilliant: 'A sound sacrifice: it gives up material and keeps a good position.',
+  great: 'The only good move: every other move was clearly worse.',
+  book: 'Known opening theory.',
+  miss: 'It lets the opponent’s error go unpunished.'
+}
+/** Classes after which the engine's choice is not worth an arrow. */
+const FOUND: readonly MoveClass[] = ['brilliant', 'great', 'best', 'book']
 
 function Review({ match }: { match: MatchRecord }) {
   const { saveMatch, go, toast } = useStore()
@@ -60,7 +72,7 @@ function Review({ match }: { match: MatchRecord }) {
     setProgress(0)
     try {
       const a = await analyseGame(match, api.engine, (d, t) => setProgress(Math.round((d / t) * 100)), () => cancel.current)
-      if (a) await saveMatch({ ...match, analysis: a })
+      if (a) await saveMatch({ ...match, analysis: a, analysisVersion: ANALYSIS_VERSION })
     } catch (e) { toast(errorText(e), 'error') }
     if (!cancel.current) setProgress(null)
   }
@@ -103,19 +115,24 @@ function Review({ match }: { match: MatchRecord }) {
       <div className="review-board">
         <div className="game-board"><EvalBar value={ply === 0 ? { cp: 0 } : (here?.evalAfter ?? null)} flipped={flipped} />
           <div className="board-frame"><Board fen={fens[ply]} flipped={flipped} lastMove={move ? { from: move.uci.slice(0, 2), to: move.uci.slice(2, 4) } : null} checkSquare={kingSquare(fens[ply])}
-            arrow={next?.best && next.cls !== 'best' ? { from: next.best.slice(0, 2), to: next.best.slice(2, 4) } : null} /></div></div>
+            badge={move && here ? { square: move.uci.slice(2, 4), cls: here.cls } : null}
+            arrow={next?.best && !FOUND.includes(next.cls) ? { from: next.best.slice(0, 2), to: next.best.slice(2, 4) } : null} /></div></div>
         <div className="replay">
           <Button kind="small" onClick={() => setPly(0)}>First</Button><Button kind="small" onClick={() => setPly(Math.max(0, ply - 1))}>Back</Button>
           <Button kind="small" onClick={() => { if (ply === n) setPly(0); setPlaying(!playing) }}>{playing ? 'Pause' : 'Play'}</Button>
           <Button kind="small" onClick={() => setPly(Math.min(n, ply + 1))}>Next</Button><Button kind="small" onClick={() => setPly(n)}>Last</Button><Button kind="small" onClick={() => setFlipped(!flipped)}>Flip</Button>
         </div>
-        <p className="verdict" data-testid="verdict">{here ? <><b className={`cls-${here.cls}`}>{move.san}: {here.cls}</b>{here.cls !== 'best' && here.bestSan ? ` — best was ${here.bestSan}` : ''}{here.missed ? ' (missed opportunity)' : ''}</> : analysis ? 'Starting position' : progress !== null ? 'Stockfish is reviewing every move…' : 'Run the analysis to grade every move.'}</p>
+        <div className="verdict" data-testid="verdict" data-cls={here?.cls}>{here ? <>
+          <p><ClassIcon cls={here.cls} /><b className={`cls-${here.cls}`}>{move.san} {VERDICT[here.cls]}</b>{!FOUND.includes(here.cls) && here.bestSan ? ` — best was ${here.bestSan}` : ''}</p>
+          {WHY[here.cls] && <small>{WHY[here.cls]}</small>}
+        </> : <p>{analysis ? 'Starting position' : progress !== null ? 'Stockfish is reviewing every move…' : 'Run the analysis to grade every move.'}</p>}
+          {analysis && !match.analysisVersion && <small className="stale" data-testid="stale-analysis">This review uses older rules. Analyse again to find brilliant, great, book and missed moves.</small>}
+        </div>
       </div>
       <div className="review-data">
         {sides && <table className="table compact" data-testid="summary"><thead><tr><th />{sides.map((x) => <th key={x.c}>{x.name}</th>)}</tr></thead><tbody>
           <tr className="accent"><td>Estimated accuracy</td>{sides.map((x) => <td key={x.c}>{x.s.accuracy === null ? '–' : `${x.s.accuracy.toFixed(1)}%`}</td>)}</tr>
-          {MOVE_CLASSES.map((k) => <tr key={k}><td className={`cls-${k}`}>{LABEL[k]}</td>{sides.map((x) => <td key={x.c}>{x.s.counts[k]}</td>)}</tr>)}
-          <tr><td>Missed opportunities</td>{sides.map((x) => <td key={x.c}>{x.s.missed}</td>)}</tr></tbody></table>}
+          {MOVE_CLASSES.map((k) => <tr key={k} data-cls={k}><td className={`cls-${k} class-cell`}><ClassIcon cls={k} />{CLASS_PLURAL[k]}</td>{sides.map((x) => <td key={x.c}>{x.s.counts[k]}</td>)}</tr>)}</tbody></table>}
         {!analysis && <div className="versus-row"><Avatar src={match.white.avatar} /><strong>{match.result}</strong><Avatar src={match.black.avatar} /></div>}
         {analysis && <EvalGraph match={match} analysis={analysis} ply={ply} onSelect={setPly} />}
         <EloGraph match={match} ply={ply} onSelect={setPly} />

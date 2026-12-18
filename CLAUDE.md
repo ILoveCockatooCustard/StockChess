@@ -29,7 +29,8 @@ On the original development PC, Node is in `.tools/node` and Git comes with GitH
 | `src/shared/migrations.ts` | Upgrades between file format versions |
 | `src/shared/rules.ts` | Ability engine: immutable state in, new state out |
 | `src/shared/strength.ts` | Chooses a bot's move: unrestricted, native Elo, simulated Elo, errors, style |
-| `src/shared/coach.ts`, `tactics.ts`, `analysis.ts` | Advice, rule-based tactics, grading |
+| `src/shared/coach.ts`, `tactics.ts`, `analysis.ts` | Advice, rule-based tactics, grading. Live play uses `classify`; the review uses `reviewClass` with brilliant, great, book and miss |
+| `src/shared/book.ts` | Opening book for the review, compared by position |
 | `src/shared/draw.ts`, `library.ts` | Draw offers and timeout rule; search, sorting and history limits |
 | `src/shared/roster.ts` | Classic, ability and custom categories, difficulty bands, rating labels, favourites |
 | `src/shared/updates.ts` | Which releases an update check looks at, and what a failed check means |
@@ -38,7 +39,7 @@ On the original development PC, Node is in `.tools/node` and Git comes with GitH
 | `src/preload` | The only bridge; implements `StockChessApi` from `src/shared/api.ts` |
 | `src/renderer/game/match.ts` | Match controller for human games and bot battles, free of UI |
 | `src/renderer/game/voice.ts`, `audio.ts` | Offline speech; synthesised sound and music |
-| `src/renderer/screens`, `ui` | React interface. `screens/Play.tsx` is the character select, `ui/Sandbox.tsx` the ability tester, `ui/Debug.tsx` the F3 overlay |
+| `src/renderer/screens`, `ui` | React interface. `screens/Play.tsx` is the character select, `ui/Sandbox.tsx` the ability tester, `ui/Debug.tsx` the F3 overlay, `ui/marks.tsx` the review class icons |
 | `engines/<id>/engine.json` | Engine manifest with pinned download hashes |
 
 Three engine roles (`white`, `black`, `analysis`) are separate Stockfish processes. Analysis never runs in an opponent's process.
@@ -58,7 +59,7 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 - **Every bot setting must change something real.** `tests/unit/bot-settings.test.ts` fails for a setting without a test.
 - **Updates:** never install without a valid signature and matching checksum, never during a match, never on quit. Never put a private key in the repository, in CI or in a test that is committed. Run `scripts/update-test.mjs` after changing the updater.
 - **Voices:** local system voices only. Dialogue never leaves the computer.
-- **Honest labels:** Elo below 1320 is simulated. Advice must come from evaluations or chess rules.
+- **Honest labels:** Elo below 1320 is simulated. Advice must come from evaluations or chess rules. Review classes too: change `docs/ANALYSIS.md` and raise `ANALYSIS_VERSION` when their rules change.
 - Validate every IPC argument in `src/main/index.ts`. FEN and moves are written to the engine's input, so keep their patterns strict.
 
 ## Conventions

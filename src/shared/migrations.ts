@@ -30,7 +30,9 @@ const botMigrations: Record<number, Migration> = {
   2: (d) => ({ ...d, schemaVersion: 3, ...(d.id === 'stockfish-unleashed' && !(Array.isArray(d.abilities) && d.abilities.length) ? { classic: true } : {}) })
 }
 const coachMigrations: Record<number, Migration> = { 0: stamp(1), 1: stamp(2) }
-const matchMigrations: Record<number, Migration> = { 0: stamp(1), 1: stamp(2) }
+/** Save v3 only adds review classes and an optional field, so older files need the new number. */
+const matchMigrations: Record<number, Migration> = { 0: stamp(1), 1: stamp(2), 2: stamp(3) }
+const unfinishedMigrations: Record<number, Migration> = { 2: stamp(3) }
 
 export type ParseResult<T> =
   | { ok: true; value: T; migratedFrom?: number }
@@ -81,5 +83,5 @@ export function parseUnfinished(raw: unknown): ParseResult<Unfinished> {
     if (coach && !coach.ok) return coach
     raw = { ...doc, id: 'unfinished', bot: bot.value, coach: coach?.value ?? null }
   }
-  return parseVersioned(raw, SAVE_SCHEMA_VERSION, {}, unfinishedSchema as ZodType<Unfinished>, 'unfinished match')
+  return parseVersioned(raw, SAVE_SCHEMA_VERSION, unfinishedMigrations, unfinishedSchema as ZodType<Unfinished>, 'unfinished match')
 }

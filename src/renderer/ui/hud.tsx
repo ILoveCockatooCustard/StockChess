@@ -3,13 +3,14 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import type { Color, PieceSymbol } from 'chess.js'
 import { formatEval, winPercent } from '@shared/analysis'
 import { describeExpiry, type RuleActivation } from '@shared/rules'
-import type { AbilityEffect, Activation, Bot, Eval } from '@shared/schema'
+import type { AbilityEffect, Activation, Bot, Eval, MoveClass } from '@shared/schema'
 import { PIECE_VALUE } from '@shared/tactics'
 import { audio } from '../game/audio'
 import type { Match, MatchView, Notification, PlayedMove, SideConfig } from '../game/match'
 import { hush, say } from '../game/voice'
 import { useStore } from '../store'
 import { Avatar } from './art'
+import { CLASS_NAME, ClassIcon } from './marks'
 import { Piece } from './pieces'
 
 export const useMatch = (m: Match): MatchView => useSyncExternalStore(m.subscribe, m.getView)
@@ -99,8 +100,9 @@ export function EvalBar({ value, flipped }: { value: Eval | null; flipped: boole
   )
 }
 
-const MARK: Record<string, string> = { inaccuracy: '?!', mistake: '?', blunder: '??', best: '★' }
-export function MoveList({ moves, current, onSelect, marks }: { moves: { san: string; cls?: string }[]; current?: number; onSelect?: (ply: number) => void; marks?: boolean }) {
+/** Excellent and good moves are common, so the list leaves them unmarked. */
+const QUIET: readonly MoveClass[] = ['excellent', 'good']
+export function MoveList({ moves, current, onSelect, marks }: { moves: { san: string; cls?: MoveClass }[]; current?: number; onSelect?: (ply: number) => void; marks?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const focus = current ?? moves.length
   useEffect(() => { ref.current?.querySelector('.now')?.scrollIntoView({ block: 'nearest' }) }, [focus, moves.length])
@@ -111,7 +113,8 @@ export function MoveList({ moves, current, onSelect, marks }: { moves: { san: st
         <span key={i} className="move-wrap">
           {i % 2 === 0 && <i>{i / 2 + 1}.</i>}
           <button tabIndex={onSelect ? 0 : -1} className={`${i + 1 === focus ? 'now' : ''} ${marks && m.cls ? `cls-${m.cls}` : ''}`} onClick={() => onSelect?.(i + 1)}>
-            {m.san}{marks && m.cls && MARK[m.cls] ? <sup>{MARK[m.cls]}</sup> : null}
+            {marks && m.cls && !QUIET.includes(m.cls) ? <ClassIcon cls={m.cls} className="mini" /> : null}{m.san}
+            {marks && m.cls ? <span className="sr-only"> ({CLASS_NAME[m.cls]})</span> : null}
           </button>
         </span>
       ))}

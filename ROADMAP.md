@@ -29,6 +29,7 @@ published. The version number follows releases, not the original plan below.
 ## Next
 
 - Collect feedback on 0.2.0
+- 0.2.1: review classes like online sites: brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss and blunder, with an icon on the moved piece. Done, not released
 - 0.2.1: while a newer tag has only a draft release, the update check in Settings reports an error instead of saying there is no update. GitHub's release feed lists the tag before the release is published. It clears once the release is published, as seen with 0.2.0
 - Collect feedback from players
 

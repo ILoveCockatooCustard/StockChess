@@ -18,6 +18,7 @@
 | Does every bot setting change something? | `tests/unit/bot-settings.test.ts` | One test per setting, trigger and action. The suite fails when a setting has no test |
 | Do old saves still load? | `tests/unit/saves.test.ts`, `tests/unit/classic.test.ts` | Uses files written by the first 0.1.0 build (`saves-v1`) and by the released 0.1.0 (`saves-v2`): bots, settings and an unfinished match |
 | Do classic bots keep their strength? | `tests/unit/classic.test.ts`, end-to-end tests | A classic bot with abilities forced in still sends the same Elo after checks, captures, undo and resume. In the real app, Knight stays at 1600 through a check |
+| Are review classes right? | `tests/unit/review-classes.test.ts`, end-to-end tests | Every class rule and its exceptions, sacrifice and recapture detection, the legality of every book line, and save format 3. In the real app, Légal's trap gives Book for the opening moves, Brilliant for 5.Nxe5 and a badge on the board |
 | Does the game run without AVX2? | `tests/engine/rules-audit.test.ts` | The fast engine is replaced by a program that Windows stops for an illegal instruction, by a damaged file, and by nothing |
 | Is memory stable? | `scripts/soak.ts` | Reads memory after forced garbage collection |
 

@@ -289,6 +289,31 @@ test('a bot battle runs, is recorded, and can be analysed', async () => {
   await back(); await back()
 })
 
+test('the review finds book moves and a brilliant sacrifice, with icons on the board', async () => {
+  // Légal's trap: 5.Nxe5 leaves the queen to be taken and mates if Black takes it.
+  await menu('Analysis')
+  await page.getByRole('button', { name: 'Import PGN' }).click()
+  await page.getByLabel('PGN').fill('[White "Legal"]\n[Black "Saint Brie"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0')
+  await page.getByRole('button', { name: 'Import', exact: true }).click()
+  await page.getByTestId('analyse').click()
+  await expect(page.getByTestId('summary')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId('stale-analysis')).toHaveCount(0)
+  await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight')
+  await expect(page.getByTestId('class-badge')).toHaveAttribute('data-cls', 'book')
+  await expect(page.getByTestId('verdict')).toContainText('e4 is a book move')
+  await page.getByTestId('moves').getByRole('button').nth(8).click()
+  await expect(page.getByTestId('class-badge')).toHaveAttribute('data-cls', 'brilliant')
+  await expect(page.getByTestId('verdict')).toContainText('Nxe5 is brilliant')
+  await expect(page.getByTestId('summary').locator('tr[data-cls="brilliant"]')).toContainText('1')
+  await page.waitForTimeout(500)
+  await shot('review-brilliant')
+  await page.getByTestId('moves').getByRole('button').nth(9).click()
+  await expect(page.getByTestId('class-badge')).toHaveAttribute('data-cls', /mistake|miss|blunder/)
+  await page.waitForTimeout(500)
+  await shot('review-blunder')
+  await back(); await back()
+})
+
 test('a tournament plays every pairing and crowns a result', async () => {
   test.setTimeout(400_000)
   await menu('Bot vs Bot')
