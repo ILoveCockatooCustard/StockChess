@@ -50,6 +50,23 @@ describe.skipIf(!manager.list().some((e) => e.available))('review with real Stoc
     expect(grades[2]).toEqual(grades[0])
   }, 180_000)
 
+  // A new EngineManager is a new Stockfish process, as after restarting the game.
+  it('gives the same grades in a new engine process with very different engine settings', async () => {
+    const grades = (a: MoveAnalysis[]) => a.map((x) => `${x.cls} ${JSON.stringify(x.evalAfter)} ${x.best ?? ''}`)
+    const base = grades((await review(OPERA)).a)
+    for (const options of [{ threads: 8, hashMb: 16 }, { threads: 1, hashMb: 1024 }]) {
+      const other = new EngineManager(path.resolve(__dirname, '../../engines'), () => {})
+      try {
+        other.configure(other.list()[0].id, options)
+        // Play and live hints use the same process and the player's settings first.
+        await other.search('analysis', { fen: positionsOf(fromPgn(LEGAL, 'test'))[9], movetime: 300 })
+        const m = fromPgn(OPERA, 'test')
+        const a = await analyseGame(m, other, () => {}, () => false)
+        expect(grades(a!)).toEqual(base)
+      } finally { other.disposeAll() }
+    }
+  }, 180_000)
+
   // Both stop at depth 16, usually before the time limit, so two lines cost about twice as much.
   it('takes at most two and a half times as long as the single-line review of 0.2.0', async () => {
     const m = fromPgn(OPERA, 'test')

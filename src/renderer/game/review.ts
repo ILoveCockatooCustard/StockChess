@@ -11,8 +11,12 @@ export function positionsOf(m: MatchRecord): string[] {
   return [c.fen(), ...m.moves.map((x) => { c.move(x.san); return c.fen() })]
 }
 
-/** The review's search. The node cap only bounds unusually complex positions. */
-export const REVIEW_SEARCH = { depth: 16, nodes: 1_500_000, multipv: 2, threads: 1 } as const
+/**
+ * The review's search, fixed so the same game always gets the same grades: none of it
+ * comes from the engine settings, which only affect play. The node cap only bounds
+ * unusually complex positions.
+ */
+export const REVIEW_SEARCH = { depth: 16, nodes: 1_500_000, multipv: 2, threads: 1, hashMb: 64 } as const
 
 /** Resolves to null when cancelled. Uses the analysis engine at full strength. */
 export async function analyseGame(m: MatchRecord, engine: EngineApi, onProgress: (done: number, total: number) => void, cancelled: () => boolean): Promise<MoveAnalysis[] | null> {

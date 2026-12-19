@@ -3,10 +3,11 @@
 A separate, full-strength Stockfish evaluates every position to depth 16. It looks at its two
 best moves, so the review knows how much worse the second choice was.
 
-The review is repeatable: analysing the same game again gives the same grades. The engine uses
-one thread, stops at a depth and a number of positions rather than after a time, and clears its
-memory when a review starts. A time limit or several threads let the result depend on how busy
-the computer was. Changing the engine memory setting can still change a close grade.
+The review is repeatable: analysing the same game again gives the same grades, also after
+restarting the game. The engine uses one thread and 64 MB of memory of its own, stops at a depth
+and a number of positions rather than after a time, and clears its memory when a review starts.
+A time limit or several threads let the result depend on how busy the computer was. The CPU
+threads and memory settings only affect play, never the review.
 1.5 million positions is the cap for unusually complex positions; most stop at depth 16 well before it.
 
 ## Expected score

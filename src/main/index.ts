@@ -52,6 +52,7 @@ const searchSchema = z.object({
   multipv: z.number().int().min(1).max(256).optional(),
   nodes: z.number().int().min(1).max(100_000_000).optional(),
   threads: z.number().int().min(1).max(256).optional(),
+  hashMb: z.number().int().min(16).max(4096).optional(),
   newGame: z.boolean().optional(),
   limitElo: z.number().int().min(1320).max(3190).optional()
 })

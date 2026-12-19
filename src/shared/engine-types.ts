@@ -13,6 +13,8 @@ export interface SearchRequest {
   multipv?: number
   /** Overrides the CPU threads setting for this search. */
   threads?: number
+  /** Overrides the engine memory setting for this search, in MB. */
+  hashMb?: number
   /** Clears the engine's memory first, so earlier searches cannot change the result. */
   newGame?: boolean
   /** Native UCI_Elo. Omit for full strength. */

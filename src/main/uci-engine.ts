@@ -152,7 +152,7 @@ export class UciEngine {
       await this.start()
       const { req } = job
       this.setOption('Threads', req.threads ?? this.options.threads)
-      this.setOption('Hash', this.options.hashMb)
+      this.setOption('Hash', req.hashMb ?? this.options.hashMb)
       this.setOption('UCI_LimitStrength', req.limitElo !== undefined)
       if (req.limitElo !== undefined) this.setOption('UCI_Elo', req.limitElo)
       this.setOption('MultiPV', req.multipv ?? 1)
