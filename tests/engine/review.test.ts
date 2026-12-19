@@ -37,10 +37,18 @@ describe.skipIf(!manager.list().some((e) => e.available))('review with real Stoc
     const white = a.filter((_, i) => i % 2 === 0).map((x) => x.cls)
     expect(white).not.toContain('blunder')
     expect(white).not.toContain('mistake')
-    // Two lines at 0.45 s a position, plus the rule-based facts: well under a second a position.
+    // Two lines to depth 16 on one thread, plus the rule-based facts: well under a second a position.
     expect(ms / (m.moves.length + 1)).toBeLessThan(900)
     console.log(`Opera Game: ${m.moves.length} moves reviewed in ${(ms / 1000).toFixed(1)} s; ${m.moves.map((x, i) => `${x.san} ${a[i].cls}`).join(', ')}`)
   }, 120_000)
+
+  // Players reported grades changing when they pressed Analyse again.
+  it('gives the same grades and evaluations every time the same game is reviewed', async () => {
+    const runs = [await review(OPERA), await review(OPERA), await review(OPERA)]
+    const grades = runs.map((r) => r.a.map((x) => `${x.cls} ${JSON.stringify(x.evalAfter)} ${x.best ?? ''}`))
+    expect(grades[1]).toEqual(grades[0])
+    expect(grades[2]).toEqual(grades[0])
+  }, 180_000)
 
   // Both stop at depth 16, usually before the time limit, so two lines cost about twice as much.
   it('takes at most two and a half times as long as the single-line review of 0.2.0', async () => {
@@ -59,7 +67,7 @@ describe.skipIf(!manager.list().some((e) => e.available))('review with real Stoc
     expect(ms).toBeLessThan(old * 2.5)
   }, 180_000)
 
-  // Measured against the engine's 0.45 s a position, not a fixed time for a game:
+  // Measured against the 0.45 s a position that 0.2.1 allowed the engine, not a fixed time for a game:
   // GitHub's runners are about twice as slow as a desktop PC.
   it('the rule-based facts cost little next to the search', () => {
     const m = fromPgn(OPERA, 'test')

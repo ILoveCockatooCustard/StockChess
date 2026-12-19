@@ -151,18 +151,19 @@ export class UciEngine {
     try {
       await this.start()
       const { req } = job
-      this.setOption('Threads', this.options.threads)
+      this.setOption('Threads', req.threads ?? this.options.threads)
       this.setOption('Hash', this.options.hashMb)
       this.setOption('UCI_LimitStrength', req.limitElo !== undefined)
       if (req.limitElo !== undefined) this.setOption('UCI_Elo', req.limitElo)
       this.setOption('MultiPV', req.multipv ?? 1)
+      if (req.newGame) this.send('ucinewgame')
       const ready = this.waitFor('readyok')
       this.send('isready')
       await ready
       if (this.current !== job) return
       if (job.cancelled) { this.current = null; job.resolve(null); void this.pump(); return }
       this.send(`position fen ${req.fen}${req.moves?.length ? ` moves ${req.moves.join(' ')}` : ''}`)
-      const limits = [req.depth ? `depth ${req.depth}` : '', req.movetime ? `movetime ${req.movetime}` : ''].filter(Boolean).join(' ')
+      const limits = [req.depth ? `depth ${req.depth}` : '', req.nodes ? `nodes ${req.nodes}` : '', req.movetime ? `movetime ${req.movetime}` : ''].filter(Boolean).join(' ')
       this.send(`go ${limits || 'movetime 1000'}`)
       this.startedAt = Date.now()
       this.last = { limitElo: req.limitElo ?? null, depth: 0, nodes: 0, nps: 0, ms: 0 }

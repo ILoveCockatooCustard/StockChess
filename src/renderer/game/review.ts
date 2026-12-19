@@ -11,10 +11,14 @@ export function positionsOf(m: MatchRecord): string[] {
   return [c.fen(), ...m.moves.map((x) => { c.move(x.san); return c.fen() })]
 }
 
+/** The review's search. The node cap only bounds unusually complex positions. */
+export const REVIEW_SEARCH = { depth: 16, nodes: 1_500_000, multipv: 2, threads: 1 } as const
+
 /** Resolves to null when cancelled. Uses the analysis engine at full strength. */
 export async function analyseGame(m: MatchRecord, engine: EngineApi, onProgress: (done: number, total: number) => void, cancelled: () => boolean): Promise<MoveAnalysis[] | null> {
   const fens = positionsOf(m)
   const out: PositionEval[] = []
+  let fresh = true
   for (const fen of fens) {
     if (cancelled()) return null
     const c = new Chess(fen)
@@ -23,7 +27,10 @@ export async function analyseGame(m: MatchRecord, engine: EngineApi, onProgress:
     else if (c.isGameOver()) out.push({ eval: { cp: 0 } })
     else {
       // Two lines: the second choice shows whether the played move was the only good one.
-      const r = await engine.search('analysis', { fen, depth: 16, movetime: 450, multipv: 2 })
+      // Repeatable: one thread, limits in depth and nodes rather than time, and memory
+      // cleared at the start, so the same game always gets the same grades.
+      const r = await engine.search('analysis', { fen, ...REVIEW_SEARCH, newGame: fresh })
+      fresh = false
       if (!r || cancelled()) return null
       const s = white ? 1 : -1
       const toEval = (l: EngineLine | undefined): Eval => (l?.mate !== undefined ? { mate: l.mate * s } : { cp: (l?.cp ?? 0) * s })

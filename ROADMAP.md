@@ -29,8 +29,8 @@ published. The version number follows releases, not the original plan below.
 
 ## Next
 
-- Confirm the in-game update from 0.2.0 to 0.2.1 on the owner's PC
 - Collect feedback on 0.2.1 from players
+- Release the repeatable review fix when the owner approves a new version
 
 ## Left over from 0.8.0
 

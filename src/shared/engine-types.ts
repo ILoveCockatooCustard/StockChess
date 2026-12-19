@@ -8,7 +8,13 @@ export interface SearchRequest {
   moves?: string[]
   movetime?: number
   depth?: number
+  /** Stops after this many positions. With one thread and fresh memory, repeatable. */
+  nodes?: number
   multipv?: number
+  /** Overrides the CPU threads setting for this search. */
+  threads?: number
+  /** Clears the engine's memory first, so earlier searches cannot change the result. */
+  newGame?: boolean
   /** Native UCI_Elo. Omit for full strength. */
   limitElo?: number
 }

@@ -6,6 +6,10 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Analysing the same game again gives the same grades. Before, a brilliant or great move could move to another move between reviews, because the engine searched against the clock on several threads.
+
 ## [0.2.1] - 2026-12-19
 
 ### Added

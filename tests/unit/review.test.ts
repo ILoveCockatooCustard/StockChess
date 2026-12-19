@@ -1,8 +1,9 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_BOTS } from '@shared/defaults'
+import type { SearchRequest } from '@shared/engine-types'
 import { matchSchema } from '@shared/schema'
-import { analyseGame, fromPgn, positionsOf, toPgn } from '../../src/renderer/game/review'
+import { REVIEW_SEARCH, analyseGame, fromPgn, positionsOf, toPgn } from '../../src/renderer/game/review'
 import { recordResult, roundRobin, standings } from '../../src/renderer/game/tournament'
 
 describe('tournaments', () => {
@@ -56,5 +57,20 @@ describe('PGN and review', () => {
     expect(a).toHaveLength(4)
     expect(a![3].accuracy).toBeCloseTo(100, 0)
     expect(await analyseGame(m, engine as never, () => {}, () => true)).toBeNull()
+  })
+  it('asks for a repeatable search: one thread, no time limit, memory cleared once at the start', async () => {
+    const m = fromPgn(PGN, '0.1.0')
+    const seen: SearchRequest[] = []
+    const engine = { stop: () => {}, search: async (_: unknown, q: SearchRequest) => { seen.push(q); const best = new Chess(q.fen).moves({ verbose: true })[0].lan; return { best, depth: 1, lines: [{ multipv: 1, depth: 1, cp: 0, pv: [best] }] } } }
+    for (let run = 0; run < 2; run++) {
+      seen.length = 0
+      await analyseGame(m, engine as never, () => {}, () => false)
+      expect(seen.length).toBeGreaterThan(2)
+      expect(seen.map((q) => q.newGame)).toEqual([true, ...seen.slice(1).map(() => false)])
+      for (const q of seen) {
+        expect(q).toMatchObject({ ...REVIEW_SEARCH })
+        expect(q.movetime).toBeUndefined()
+      }
+    }
   })
 })

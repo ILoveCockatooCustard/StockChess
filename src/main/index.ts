@@ -50,6 +50,9 @@ const searchSchema = z.object({
   movetime: z.number().min(1).max(60_000).transform(Math.round).optional(),
   depth: z.number().int().min(1).max(60).optional(),
   multipv: z.number().int().min(1).max(256).optional(),
+  nodes: z.number().int().min(1).max(100_000_000).optional(),
+  threads: z.number().int().min(1).max(256).optional(),
+  newGame: z.boolean().optional(),
   limitElo: z.number().int().min(1320).max(3190).optional()
 })
 
