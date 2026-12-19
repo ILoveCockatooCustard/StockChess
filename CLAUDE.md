@@ -5,8 +5,8 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 ## Status
 
-- Version 0.2.2 Alpha, prepared locally, not pushed or published. 0.2.1 is the latest published version. The version changes only when the owner approves a new release, however many roadmap items are done.
-- v0.1.0 was published as a prerelease on 17 December 2026, v0.2.0 on 18 December 2026, the first signed release, and v0.2.1 on 19 December 2026. Every new tag and every publication needs the owner's approval.
+- Version 0.2.2 Alpha, published. The version changes only when the owner approves a new release, however many roadmap items are done.
+- v0.1.0 was published as a prerelease on 17 December 2026, v0.2.0 on 18 December 2026, the first signed release, and v0.2.1 and v0.2.2 on 19 December 2026. Every new tag and every publication needs the owner's approval.
 - The owner updated their installed 0.2.0 to 0.2.1 through the in-game updater on 19 December 2026: the first real signed update, and it worked.
 - 0.2.2 makes the review repeatable: `REVIEW_SEARCH` in `src/renderer/game/review.ts` fixes threads, memory, depth and nodes, independent of the engine settings, and the review clears the engine's memory when it starts. Never give the review a time limit.
 - 0.2.0 and later update themselves from signed releases. 0.1.0 players install a newer version by hand once.
