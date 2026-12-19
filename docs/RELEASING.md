@@ -25,7 +25,9 @@ Nothing here is automatic without a maintainer's approval.
 
 Between pushing a tag and publishing its release, GitHub lists the tag before its release is public. From 0.2.1, the game then says a new version is being prepared. 0.2.0 shows an update error in Settings instead, so publish soon after the draft is checked.
 
-Never move or reuse a published tag. Fix a bad release with a new patch version.
+Never move or reuse a published tag. Fix a bad release with a new patch version. A tag whose release build failed before any draft was published may be moved to a fixed commit, with the owner's approval, as happened for v0.2.1.
+
+The release build runs every test again on GitHub's runners, which are about twice as slow as a desktop PC. Timing tests compare against the engine's search time, never a fixed limit tuned on a fast PC.
 
 | Change | Version |
 | --- | --- |

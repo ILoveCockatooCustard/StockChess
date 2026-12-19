@@ -6,7 +6,7 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.2.1] - 2026-12-18
+## [0.2.1] - 2026-12-19
 
 ### Added
 
