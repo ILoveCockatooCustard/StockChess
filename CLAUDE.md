@@ -5,7 +5,8 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 ## Status
 
-- Version 0.2.2 Alpha, published. The version changes only when the owner approves a new release, however many roadmap items are done.
+- Version 0.3.0 Alpha, prepared locally, not pushed or published. 0.2.2 is the latest published version. The version changes only when the owner approves a new release, however many roadmap items are done.
+- 0.3.0 adds the Move Calculator (`screens/Calculator.tsx`), requested by the owner.
 - v0.1.0 was published as a prerelease on 17 December 2026, v0.2.0 on 18 December 2026, the first signed release, and v0.2.1 and v0.2.2 on 19 December 2026. Every new tag and every publication needs the owner's approval.
 - The owner updated their installed 0.2.0 to 0.2.1 through the in-game updater on 19 December 2026: the first real signed update, and it worked.
 - 0.2.2 makes the review repeatable: `REVIEW_SEARCH` in `src/renderer/game/review.ts` fixes threads, memory, depth and nodes, independent of the engine settings, and the review clears the engine's memory when it starts. Never give the review a time limit.
@@ -33,6 +34,8 @@ On the original development PC, Node is in `.tools/node` and Git comes with GitH
 | `src/shared/strength.ts` | Chooses a bot's move: unrestricted, native Elo, simulated Elo, errors, style |
 | `src/shared/coach.ts`, `tactics.ts`, `analysis.ts` | Advice, rule-based tactics, grading. Live play uses `classify`; the review uses `reviewClass` with brilliant, great, book and miss |
 | `src/shared/book.ts` | Opening book for the review, compared by position |
+| `src/shared/position.ts` | Hand-made positions: FEN, editing, castling and en passant, legality (`problems`, `isLegalFen`) |
+| `src/renderer/game/calculator.ts` | The move calculator's repeatable search and its lines |
 | `src/shared/draw.ts`, `library.ts` | Draw offers and timeout rule; search, sorting and history limits |
 | `src/shared/roster.ts` | Classic, ability and custom categories, difficulty bands, rating labels, favourites |
 | `src/shared/updates.ts` | Which releases an update check looks at, and what a failed check means |
@@ -41,7 +44,7 @@ On the original development PC, Node is in `.tools/node` and Git comes with GitH
 | `src/preload` | The only bridge; implements `StockChessApi` from `src/shared/api.ts` |
 | `src/renderer/game/match.ts` | Match controller for human games and bot battles, free of UI |
 | `src/renderer/game/voice.ts`, `audio.ts` | Offline speech; synthesised sound and music |
-| `src/renderer/screens`, `ui` | React interface. `screens/Play.tsx` is the character select, `ui/Sandbox.tsx` the ability tester, `ui/Debug.tsx` the F3 overlay, `ui/marks.tsx` the review class icons |
+| `src/renderer/screens`, `ui` | React interface. `screens/Play.tsx` is the character select, `ui/Sandbox.tsx` the ability tester, `ui/Debug.tsx` the F3 overlay, `ui/marks.tsx` the review class icons, `screens/Calculator.tsx` the move calculator |
 | `engines/<id>/engine.json` | Engine manifest with pinned download hashes |
 
 Three engine roles (`white`, `black`, `analysis`) are separate Stockfish processes. Analysis never runs in an opponent's process.
@@ -52,6 +55,7 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 - **Abilities end:** a rule fires at most once per event batch, also through chains. Effects expire before new rules activate.
 - **State-like triggers** (winning, low time) fire on entering the state, not while it lasts.
 - **Legal moves only:** all moves go through chess.js, including the engine's.
+- **Legal positions only:** Stockfish can crash on an impossible position. `isLegalFen` guards every search in `src/main/index.ts`; the calculator explains `problems` instead of calculating. Searches for the review and the calculator are repeatable: no time limit, fixed threads and memory.
 - **Never lose player files:** damaged files go to `quarantine/`, deleted ones to `trash/`, old formats to `backups/`. Files from newer versions stay untouched.
 - **Imports are data.** Validate with the schemas. Never evaluate, never render as HTML, no SVG or remote images.
 - **Autosave:** `Match.serialise()` and the `restore` option must cover every piece of match state. Add new state to `unfinishedSchema` and to the resume tests.

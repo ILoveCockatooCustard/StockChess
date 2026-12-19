@@ -11,6 +11,7 @@ published. The version number follows releases, not the original plan below.
 | 0.2.0 alpha | Classic, ability and custom bots; eight classic opponents; character select screen with filters and favourites; signed in-game updates | Released on 18 December 2026 |
 | 0.2.1 alpha | Ten review grades with StockChess icons on the board, an opening book, no update error while a release is being prepared | Released on 19 December 2026 |
 | 0.2.2 alpha | The review gives the same grades every time, whatever the engine settings | Released on 19 December 2026 |
+| 0.3.0 alpha | Move Calculator: set up any position and find the best move | Prepared locally, waiting for approval to push and publish |
 
 ## Original plan
 
@@ -30,8 +31,9 @@ published. The version number follows releases, not the original plan below.
 
 ## Next
 
-- Collect feedback on 0.2.1 from players
-- Confirm the in-game update from 0.2.1 to 0.2.2 on the owner's PC
+- Publish 0.3.0 when the owner approves, then confirm the in-game update on the owner's PC
+- Move calculator ideas: show the search while it runs, save positions, set up positions from a photo
+- Collect feedback from players
 
 ## Left over from 0.8.0
 

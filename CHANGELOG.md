@@ -6,6 +6,22 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
+### Added
+
+- **Move Calculator**, a new screen on the main menu. Set up any position and Stockfish finds the best move, with up to five lines, their evaluations and the moves that follow.
+  - Place pieces from a palette, drag them to move them, or drag them off the board to remove them. Choose the side to move, castling rights and en passant.
+  - Paste or copy a position as FEN.
+  - Impossible positions are explained instead of calculated: a missing king, pawns on the last rank, more pieces than a game allows, or the wrong side in check. Checkmate and stalemate are recognised.
+  - Three depths: Quick, Normal and Deep. Like the review, the same position always gives the same answer, whatever the engine settings.
+  - Play moves on the board to explore a line, take them back, and calculate after every move if you like.
+  - **Calculate from here** in a game review opens that position in the calculator.
+
+### Changed
+
+- The engine refuses impossible positions, also when asked by something other than the calculator.
+
 ## [0.2.2] - 2026-12-19
 
 ### Fixed
