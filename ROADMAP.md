@@ -10,6 +10,7 @@ published. The version number follows releases, not the original plan below.
 | 0.1.0 alpha | Everything marked done in the original plan | Released on 17 December 2026 |
 | 0.2.0 alpha | Classic, ability and custom bots; eight classic opponents; character select screen with filters and favourites; signed in-game updates | Released on 18 December 2026 |
 | 0.2.1 alpha | Ten review grades with StockChess icons on the board, an opening book, no update error while a release is being prepared | Released on 19 December 2026 |
+| 0.2.2 alpha | The review gives the same grades every time, whatever the engine settings | Prepared locally, waiting for approval to push and publish |
 
 ## Original plan
 
@@ -30,7 +31,7 @@ published. The version number follows releases, not the original plan below.
 ## Next
 
 - Collect feedback on 0.2.1 from players
-- Release the repeatable review fix when the owner approves a new version
+- Publish 0.2.2 when the owner approves, then confirm the in-game update from 0.2.1
 
 ## Left over from 0.8.0
 

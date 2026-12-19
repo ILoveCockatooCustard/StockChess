@@ -6,9 +6,12 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-19
+
 ### Fixed
 
-- Analysing the same game again gives the same grades. Before, a brilliant or great move could move to another move between reviews, because the engine searched against the clock on several threads.
+- Analysing the same game again gives the same grades, also after restarting the game. Before, a brilliant or great move could move to another move between reviews, because the engine searched against the clock and kept what it had learnt from earlier searches.
+- The review has its own fixed engine threads and memory, so the CPU threads and memory settings no longer change its grades. They still apply to play.
 
 ## [0.2.1] - 2026-12-19
 
