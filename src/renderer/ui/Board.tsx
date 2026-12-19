@@ -8,7 +8,8 @@ import { Piece } from './pieces'
 interface Tracked { id: number; sq: string; type: PieceSymbol; color: Color }
 let nextId = 1
 const read = (fen: string): Omit<Tracked, 'id'>[] =>
-  new Chess(fen).board().flat().filter((p) => p !== null).map((p) => ({ sq: p.square, type: p.type, color: p.color }))
+  // Unchecked: the move calculator shows positions while they are being set up.
+  new Chess(fen, { skipValidation: true }).board().flat().filter((p) => p !== null).map((p) => ({ sq: p.square, type: p.type, color: p.color }))
 
 /** Keep piece identity between positions so React can animate real movement. */
 function track(prev: Tracked[], fen: string): Tracked[] {
@@ -38,9 +39,13 @@ interface Props {
   /** Omit for a read-only board. */
   legal?: (from: string) => LegalTarget[]
   onMove?: (from: string, to: string, promotion?: string) => void
+  /** Set-up mode, instead of `legal`: tap a square, or drag a piece to another square or off the board. */
+  edit?: { onTap: (sq: string) => void; onDrag: (from: string, to: string | null) => void }
+  /** Extra arrows, drawn fainter than `arrow`. */
+  arrows?: { from: string; to: string }[]
 }
 
-export const Board = memo(function Board({ fen, flipped = false, lastMove, captured, arrow, badge, checkSquare, legal, onMove }: Props) {
+export const Board = memo(function Board({ fen, flipped = false, lastMove, captured, arrow, arrows, badge, checkSquare, legal, onMove, edit }: Props) {
   const pieceTheme = useStore((s) => s.settings.pieceTheme)
   const customPieces = useStore((s) => s.settings.customPieces)
   const boardTheme = useStore((s) => s.settings.boardTheme)
@@ -75,6 +80,12 @@ export const Board = memo(function Board({ fen, flipped = false, lastMove, captu
     return true
   }
   const down = (e: PointerEvent) => {
+    if (edit && e.button === 0) {
+      const { sq, x, y } = locate(e)
+      if (!sq) return
+      if (tracked.pieces.some((p) => p.sq === sq)) { setDrag({ from: sq, x, y, moved: false }); ref.current!.setPointerCapture(e.pointerId) } else edit.onTap(sq)
+      return
+    }
     if (!legal || e.button !== 0 || promo) return
     const { sq, x, y } = locate(e)
     if (!sq) return
@@ -93,6 +104,11 @@ export const Board = memo(function Board({ fen, flipped = false, lastMove, captu
     if (!drag) return
     const { sq } = locate(e)
     setDrag(null)
+    if (edit) {
+      if (!drag.moved) edit.onTap(drag.from)
+      else if (sq !== drag.from) edit.onDrag(drag.from, sq)
+      return
+    }
     if (drag.moved && sq && sq !== drag.from) attempt(drag.from, sq)
   }
 
@@ -101,7 +117,7 @@ export const Board = memo(function Board({ fen, flipped = false, lastMove, captu
   const files = flipped ? 'hgfedcba' : 'abcdefgh'; const ranks = flipped ? '12345678' : '87654321'
 
   return (
-    <div className={`board board-${boardTheme} ${legal ? 'interactive' : ''}`} ref={ref} data-testid="board" data-fen={fen}
+    <div className={`board board-${boardTheme} ${legal || edit ? 'interactive' : ''} ${edit ? 'editing' : ''}`} ref={ref} data-testid="board" data-fen={fen}
       style={boardTheme === 'custom' ? { '--l': customBoard.light, '--d': customBoard.dark } as CSSProperties : undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)}>
       <div className="squares" />
@@ -120,6 +136,7 @@ export const Board = memo(function Board({ fen, flipped = false, lastMove, captu
       })}
       {captured && lastMove && <div key={fen} className="cell burst" style={at(lastMove.to)} aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg` } as CSSProperties} />)}</div>}
       {badge && <div key={`badge-${fen}`} className="cell badge" style={at(badge.square)} data-testid="class-badge" data-cls={badge.cls}><ClassIcon cls={badge.cls} label /></div>}
+      {arrows?.map((a, i) => <Arrow key={`${a.from}${a.to}${i}`} from={xy(a.from)} to={xy(a.to)} faint />)}
       {arrow && <Arrow from={xy(arrow.from)} to={xy(arrow.to)} />}
       <div className="files" aria-hidden="true">{[...files].map((f) => <span key={f}>{f}</span>)}</div>
       <div className="ranks" aria-hidden="true">{[...ranks].map((r) => <span key={r}>{r}</span>)}</div>
@@ -134,13 +151,13 @@ export const Board = memo(function Board({ fen, flipped = false, lastMove, captu
   )
 })
 
-function Arrow({ from, to }: { from: [number, number]; to: [number, number] }) {
+function Arrow({ from, to, faint }: { from: [number, number]; to: [number, number]; faint?: boolean }) {
   const [x1, y1, x2, y2] = [from[0] + 0.5, from[1] + 0.5, to[0] + 0.5, to[1] + 0.5]
   const len = Math.hypot(x2 - x1, y2 - y1) || 1
   const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len]
   const [ex, ey] = [x2 - ux * 0.35, y2 - uy * 0.35]
   return (
-    <svg className="arrow" viewBox="0 0 8 8" aria-hidden="true">
+    <svg className={`arrow ${faint ? 'faint' : ''}`} viewBox="0 0 8 8" aria-hidden="true">
       <line x1={x1 + ux * 0.2} y1={y1 + uy * 0.2} x2={ex} y2={ey} />
       <polygon points={`${x2 - ux * 0.05},${y2 - uy * 0.05} ${ex - uy * 0.22},${ey + ux * 0.22} ${ex + uy * 0.22},${ey - ux * 0.22}`} />
     </svg>

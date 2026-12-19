@@ -64,3 +64,34 @@ During a match the same classes drive abilities and coaches, with about 0.3 seco
 
 Unrestricted bots appear as MAX at the top of the Elo graph (3190). That is the end of the rated scale,
 not a measurement.
+
+## Move calculator
+
+The calculator asks the same analysis engine for its best moves in a position set up by hand. Like the
+review it is repeatable: one thread, 128 MB of its own memory, cleared before each calculation, and a
+depth limit instead of a time limit. The same position always gives the same answer, whatever the
+engine settings.
+
+| Depth | Search depth | Cap in positions | Three lines in a middlegame |
+| --- | --- | --- | --- |
+| Quick | 18 | 3 million | about 0.6 s |
+| Normal | 22 | 12 million | about 2 s |
+| Deep | 26 | 40 million | about 6 s |
+
+Times are from a desktop PC. The caps only stop unusually complex positions.
+
+Evaluations are from White's view, as everywhere in StockChess. The percentage is the expected score
+for the side to move, from the same formula as the review.
+
+Stockfish may crash or answer nonsense on a position that cannot occur in a game, so the calculator
+refuses one, and so does the main process for every search:
+
+- each side has exactly one king;
+- no pawns on the first or last rank;
+- at most 16 pieces and 8 pawns a side, and no more extra queens, rooks, bishops and knights than
+  missing pawns could have promoted to;
+- the side not to move is not in check;
+- the side to move is not attacked by more than two pieces.
+
+Castling rights are offered only when the king and rook stand on their starting squares, and an en
+passant square only when a pawn could really take on it.

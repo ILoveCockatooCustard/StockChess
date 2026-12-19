@@ -311,7 +311,66 @@ test('the review finds book moves and a brilliant sacrifice, with icons on the b
   await expect(page.getByTestId('class-badge')).toHaveAttribute('data-cls', /mistake|miss|blunder/)
   await page.waitForTimeout(500)
   await shot('review-blunder')
+  // Any position of a review opens in the move calculator, and Back returns to the review.
+  await page.getByTestId('calc-from-here').click()
+  await expect(page.getByRole('heading', { name: 'Move Calculator' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Play moves' })).toHaveAttribute('aria-checked', 'true')
+  await back()
+  await expect(page.getByTestId('verdict')).toBeVisible()
   await back(); await back()
+})
+
+test('the move calculator sets up a position by hand and finds the best move', async () => {
+  await menu('Move Calculator')
+  await page.getByTestId('calc-clear').click()
+  await expect(page.getByTestId('calc-problems')).toContainText('White needs exactly one king.')
+  await expect(page.getByTestId('calculate')).toBeDisabled()
+  // A back-rank mate: place each piece by choosing it and clicking squares.
+  const put = async (tool: string, ...squares: string[]) => {
+    await page.getByTestId(`tool-${tool}`).click()
+    for (const s of squares) { const p = await square(s); await page.mouse.click(p.x, p.y) }
+  }
+  await put('K', 'g1'); await put('k', 'g8'); await put('P', 'f2', 'g2', 'h2'); await put('p', 'f7', 'g7', 'h7'); await put('R', 'a1')
+  await expect(page.getByTestId('calc-problems')).toHaveCount(0)
+  // Drag the rook from a1 to d1, and a pawn off the board and back.
+  const drag = async (from: string, to: { x: number; y: number }) => {
+    const a = await square(from)
+    await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 6 }); await page.mouse.up()
+  }
+  await drag('a1', await square('d1'))
+  const b = (await page.getByTestId('board').boundingBox())!
+  await drag('h2', { x: b.x + b.width + 40, y: b.y + b.height / 2 })
+  expect(await fen()).toBe('6k1/5ppp/8/8/8/8/5PP1/3R2K1 w - - 0 1')
+  await put('P', 'h2')
+  expect(await fen()).toBe('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1')
+  await page.getByTestId('calculate').click()
+  await expect(page.getByTestId('calc-line').first()).toHaveAttribute('data-uci', 'd1d8', { timeout: 30_000 })
+  await expect(page.getByTestId('calc-line').first()).toContainText('Rd8#')
+  await expect(page.getByTestId('calc-line').first()).toContainText('M1')
+  await page.waitForTimeout(400)
+  await shot('calculator')
+
+  // A FEN can be typed or pasted; impossible positions are explained, finished ones too.
+  await page.getByTestId('fen-input').fill('k7/8/8/8/8/8/8/K6r b - - 0 1')
+  await page.getByTestId('fen-load').click()
+  await expect(page.getByTestId('calc-problems')).toContainText("White is in check, but it is Black's turn")
+  await page.getByTestId('fen-input').fill('k7/1Q6/1K6/8/8/8/8/8 b - -')
+  await page.getByTestId('fen-load').click()
+  await expect(page.getByTestId('calc-outcome')).toContainText('Checkmate')
+  await expect(page.getByTestId('calculate')).toBeDisabled()
+
+  // Play moves to explore a line, and take them back.
+  await page.getByTestId('calc-start').click()
+  await page.getByRole('radio', { name: 'Play moves' }).click()
+  await clickMove('e2', 'e4')
+  await expect.poll(fen).toBe('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')
+  await page.getByTestId('calculate').click()
+  await expect(page.getByTestId('calc-line')).toHaveCount(3, { timeout: 30_000 })
+  await expect(page.getByTestId('calculate')).toContainText('for Black')
+  await page.getByTestId('calc-undo').click()
+  expect(await fen()).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
+  await expect(page.getByTestId('calc-line')).toHaveCount(0)
+  await back()
 })
 
 test('a tournament plays every pairing and crowns a result', async () => {

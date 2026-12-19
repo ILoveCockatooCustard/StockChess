@@ -15,6 +15,8 @@ export type Screen =
   | { name: 'bot-editor'; bot: Bot; tab?: 'Test' } | { name: 'coach-editor'; coach: Coach }
   | { name: 'game'; config: MatchConfig; evalBar: boolean; key: number; restore?: Unfinished }
   | { name: 'analysis'; matchId?: string }
+  /** `fen` opens a position, `back` is where Back leads (the menu by default). */
+  | { name: 'calculator'; fen?: string; back?: Screen }
 
 export interface Toast { id: number; text: string; tone: 'info' | 'error' }
 export interface Confirm { title: string; text: string; yes: string; danger?: boolean; run: () => void; /** A third, safer choice. */ other?: { label: string; run: () => void } }

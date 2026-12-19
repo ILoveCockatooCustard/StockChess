@@ -5,6 +5,7 @@ import { audio } from './game/audio'
 import { AnalysisScreen } from './screens/Analysis'
 import { BattleScreen } from './screens/Battle'
 import { BotEditor, BotsScreen } from './screens/Bots'
+import { CalculatorScreen } from './screens/Calculator'
 import { CoachEditor, CoachesScreen } from './screens/Coaches'
 import { GameScreen } from './screens/Game'
 import { HistoryScreen } from './screens/History'
@@ -30,6 +31,7 @@ function View({ screen }: { screen: Screen }) {
     case 'coach-editor': return <CoachEditor key={screen.coach.id} initial={screen.coach} />
     case 'battle': return <BattleScreen />
     case 'analysis': return <AnalysisScreen matchId={screen.matchId} />
+    case 'calculator': return <CalculatorScreen fen={screen.fen} back={screen.back} />
     case 'history': return <HistoryScreen />
     case 'settings': return <SettingsScreen tab={screen.tab} />
     case 'changelog': return <ChangelogScreen />

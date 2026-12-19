@@ -121,6 +121,7 @@ function Review({ match }: { match: MatchRecord }) {
           <Button kind="small" onClick={() => setPly(0)}>First</Button><Button kind="small" onClick={() => setPly(Math.max(0, ply - 1))}>Back</Button>
           <Button kind="small" onClick={() => { if (ply === n) setPly(0); setPlaying(!playing) }}>{playing ? 'Pause' : 'Play'}</Button>
           <Button kind="small" onClick={() => setPly(Math.min(n, ply + 1))}>Next</Button><Button kind="small" onClick={() => setPly(n)}>Last</Button><Button kind="small" onClick={() => setFlipped(!flipped)}>Flip</Button>
+          <Button kind="small" testId="calc-from-here" title="Open this position in the move calculator" onClick={() => { cancel.current = true; go({ name: 'calculator', fen: fens[ply], back: { name: 'analysis', matchId: match.id } }) }}>Calculate from here</Button>
         </div>
         <div className="verdict" data-testid="verdict" data-cls={here?.cls}>{here ? <>
           <p><ClassIcon cls={here.cls} /><b className={`cls-${here.cls}`}>{move.san} {VERDICT[here.cls]}</b>{!FOUND.includes(here.cls) && here.bestSan ? ` — best was ${here.bestSan}` : ''}</p>

@@ -7,6 +7,7 @@ import { z } from 'zod'
 import type { AppInfo, DebugInfo, Imported, Library, LinkTarget } from '@shared/api'
 import { ENGINE_ROLES } from '@shared/engine-types'
 import { parseBot, parseCoach } from '@shared/migrations'
+import { isLegalFen } from '@shared/position'
 import { BOT_SCHEMA_VERSION, idSchema, COACH_SCHEMA_VERSION, SAVE_SCHEMA_VERSION, type Settings } from '@shared/schema'
 import { EngineManager } from './engine-manager'
 import { crashReport, log, versions } from './logger'
@@ -45,7 +46,8 @@ function handle(channel: string, fn: (...args: any[]) => unknown): void {
 const roleSchema = z.enum(ENGINE_ROLES)
 // Strict patterns: these strings are written to the engine's stdin.
 const searchSchema = z.object({
-  fen: z.string().max(100).regex(/^[1-8pnbrqkPNBRQK/]+ [wb] [KQkq-]{1,4} [a-h1-8-]{1,2} \d+ \d+$/),
+  // Stockfish can crash on an impossible position, such as one without a king.
+  fen: z.string().max(100).regex(/^[1-8pnbrqkPNBRQK/]+ [wb] [KQkq-]{1,4} [a-h1-8-]{1,2} \d+ \d+$/).refine(isLegalFen, 'This position is not legal.'),
   moves: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(2000).optional(),
   movetime: z.number().min(1).max(60_000).transform(Math.round).optional(),
   depth: z.number().int().min(1).max(60).optional(),
