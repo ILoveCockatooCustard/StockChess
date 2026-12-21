@@ -12,7 +12,7 @@ published. The version number follows releases, not the original plan below.
 | 0.2.1 alpha | Ten review grades with StockChess icons on the board, an opening book, no update error while a release is being prepared | Released on 19 December 2026 |
 | 0.2.2 alpha | The review gives the same grades every time, whatever the engine settings | Released on 19 December 2026 |
 | 0.3.0 alpha | Move Calculator: set up any position and find the best move | Released on 19 December 2026 |
-| 0.4.0 alpha | Bot vs Bot, tournaments and the leaderboard removed; saved bot battles stay viewable | Prepared locally, waiting for approval to push and publish |
+| 0.4.0 alpha | Bot vs Bot, tournaments and the leaderboard removed; saved bot battles stay viewable | Released on 21 December 2026 |
 
 ## Original plan
 
@@ -32,7 +32,8 @@ published. The version number follows releases, not the original plan below.
 
 ## Next
 
-- Publish 0.4.0 when the owner approves, then confirm the in-game update on the owner's PC
+- Confirm the in-game update to 0.4.0 on the owner's PC
+- Run the rewritten soak test for 30 minutes. It has only been run for two
 - Move calculator ideas: show the search while it runs, save positions, set up positions from a photo
 - Collect feedback from players
 

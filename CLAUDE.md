@@ -5,7 +5,7 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 ## Status
 
-- Version 0.4.0 Alpha, prepared locally, not pushed or published. 0.3.0, published on 19 December 2026, is the latest published version. The version changes only when the owner approves a new release, however many roadmap items are done.
+- Version 0.4.0 Alpha, published on 21 December 2026. 0.3.0 was published on 19 December 2026. The version changes only when the owner approves a new release, however many roadmap items are done.
 - 0.4.0 removes Bot vs Bot, tournaments and the leaderboard, requested by the owner. Saved matches with mode `battle` stay viewable, and `leaderboard.json` is neither read nor written.
 - 0.3.0 adds the Move Calculator (`screens/Calculator.tsx`), requested by the owner.
 - v0.1.0 was published as a prerelease on 17 December 2026, v0.2.0 on 18 December 2026, the first signed release, and v0.2.1 and v0.2.2 on 19 December 2026. Every new tag and every publication needs the owner's approval.
