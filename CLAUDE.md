@@ -5,7 +5,8 @@ Update the status below, the roadmap and the changelog before finishing one.
 
 ## Status
 
-- Version 0.3.0 Alpha, published on 19 December 2026. The version changes only when the owner approves a new release, however many roadmap items are done.
+- Version 0.4.0 Alpha, prepared locally, not pushed or published. 0.3.0, published on 19 December 2026, is the latest published version. The version changes only when the owner approves a new release, however many roadmap items are done.
+- 0.4.0 removes Bot vs Bot, tournaments and the leaderboard, requested by the owner. Saved matches with mode `battle` stay viewable, and `leaderboard.json` is neither read nor written.
 - 0.3.0 adds the Move Calculator (`screens/Calculator.tsx`), requested by the owner.
 - v0.1.0 was published as a prerelease on 17 December 2026, v0.2.0 on 18 December 2026, the first signed release, and v0.2.1 and v0.2.2 on 19 December 2026. Every new tag and every publication needs the owner's approval.
 - The owner updated their installed 0.2.0 to 0.2.1 through the in-game updater on 19 December 2026: the first real signed update, and it worked.
@@ -42,7 +43,7 @@ On the original development PC, Node is in `.tools/node` and Git comes with GitH
 | `src/main` | Window, validated IPC, engine processes, storage, updates, logs |
 | `src/main/updater.ts`, `update-verify.ts` | electron-updater, signature and checksum checks, portable downloads |
 | `src/preload` | The only bridge; implements `StockChessApi` from `src/shared/api.ts` |
-| `src/renderer/game/match.ts` | Match controller for human games and bot battles, free of UI |
+| `src/renderer/game/match.ts` | Match controller, free of UI |
 | `src/renderer/game/voice.ts`, `audio.ts` | Offline speech; synthesised sound and music |
 | `src/renderer/screens`, `ui` | React interface. `screens/Play.tsx` is the character select, `ui/Sandbox.tsx` the ability tester, `ui/Debug.tsx` the F3 overlay, `ui/marks.tsx` the review class icons, `screens/Calculator.tsx` the move calculator |
 | `engines/<id>/engine.json` | Engine manifest with pinned download hashes |
@@ -59,7 +60,7 @@ Three engine roles (`white`, `black`, `analysis`) are separate Stockfish process
 - **Never lose player files:** damaged files go to `quarantine/`, deleted ones to `trash/`, old formats to `backups/`. Files from newer versions stay untouched.
 - **Imports are data.** Validate with the schemas. Never evaluate, never render as HTML, no SVG or remote images.
 - **Autosave:** `Match.serialise()` and the `restore` option must cover every piece of match state. Add new state to `unfinishedSchema` and to the resume tests.
-- **History limits** delete only finished matches. Never bots, coaches, imported or kept matches.
+- **History limits** delete only finished matches. Never bots, coaches, imported or kept matches, or bot battles saved before 0.4.0. `prunable` decides, in the interface and again in `Storage`.
 - **Classic bots never change strength.** The schema refuses a classic bot with abilities, and `Match` ignores abilities for one anyway. Classic defaults have no deliberate mistakes, so the label is the whole story.
 - **Categories:** built-in bots are Classic or Ability by their `classic` flag. Everything the player makes or imports is Custom, classic or not.
 - **Every bot setting must change something real.** `tests/unit/bot-settings.test.ts` fails for a setting without a test.

@@ -12,6 +12,7 @@ published. The version number follows releases, not the original plan below.
 | 0.2.1 alpha | Ten review grades with StockChess icons on the board, an opening book, no update error while a release is being prepared | Released on 19 December 2026 |
 | 0.2.2 alpha | The review gives the same grades every time, whatever the engine settings | Released on 19 December 2026 |
 | 0.3.0 alpha | Move Calculator: set up any position and find the best move | Released on 19 December 2026 |
+| 0.4.0 alpha | Bot vs Bot, tournaments and the leaderboard removed; saved bot battles stay viewable | Prepared locally, waiting for approval to push and publish |
 
 ## Original plan
 
@@ -22,7 +23,7 @@ published. The version number follows releases, not the original plan below.
 | 0.3.0 | Dynamic abilities | Done, in 0.1.0 |
 | 0.4.0 | Custom coaches | Done, in 0.1.0 |
 | 0.5.0 | Analysis and match history | Done, in 0.1.0 |
-| 0.6.0 | Bot battles and tournaments | Done, in 0.1.0 |
+| 0.6.0 | Bot battles and tournaments | Done, in 0.1.0; removed in 0.4.0 |
 | 0.7.0 | Bot and coach sharing (files) | Done, in 0.1.0 |
 | 0.8.0 | Themes, audio and advanced customisation | Done except interface languages, in 0.1.0 |
 | 0.9.0 | Public beta and performance improvements | Quality assurance done for the alpha; see below for the rest |
@@ -31,7 +32,7 @@ published. The version number follows releases, not the original plan below.
 
 ## Next
 
-- Confirm the in-game update to 0.3.0 on the owner's PC
+- Publish 0.4.0 when the owner approves, then confirm the in-game update on the owner's PC
 - Move calculator ideas: show the search while it runs, save positions, set up positions from a photo
 - Collect feedback from players
 
@@ -43,7 +44,6 @@ published. The version number follows releases, not the original plan below.
 
 - Code signing, then in-app update installation
 - A test on a real computer without AVX2, and profiling on low-end computers
-- Resuming tournaments after closing the game
 - Engine memory in the debug overlay
 - Linux and macOS builds: add engine builds to `engine.json` and packaging targets
 - Accessibility: play moves from the keyboard, screen reader announcements

@@ -6,6 +6,18 @@ All notable changes to StockChess are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
+### Removed
+
+- **Bot vs Bot**: duels, tournaments and the leaderboard, with the Best battle score order in My Bots and the bot battle limit in Settings.
+  - Bot battles you already saved stay in Match History under their own filter. You can still replay, analyse and export them, and the history limit no longer deletes them.
+  - The leaderboard file stays in your save folder, unread and unchanged.
+
+### Changed
+
+- The history limit deletes only your own finished games. The game now checks this a second time just before deleting.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

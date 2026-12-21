@@ -1,7 +1,7 @@
 {
   "name": "stockchess",
   "productName": "StockChess",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A cinematic desktop chess game powered by the real Stockfish engine.",
   "license": "GPL-3.0-or-later",
   "author": "StockChess contributors",
