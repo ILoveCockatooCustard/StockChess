@@ -6,10 +6,11 @@
 //  - deleted items go to trash/
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { prunable } from '@shared/library'
 import { parseBot, parseCoach, parseMatch, parseUnfinished, type ParseResult } from '@shared/migrations'
 import {
-  DEFAULT_SETTINGS, SAVE_SCHEMA_VERSION, idSchema, leaderboardSchema, settingsSchema,
-  type Bot, type Coach, type Leaderboard, type MatchRecord, type Settings, type Unfinished
+  DEFAULT_SETTINGS, SAVE_SCHEMA_VERSION, idSchema, settingsSchema,
+  type Bot, type Coach, type MatchRecord, type Settings, type Unfinished
 } from '@shared/schema'
 
 export interface Collections { bots: Bot; coaches: Coach; matches: MatchRecord }
@@ -91,8 +92,17 @@ export class Storage {
 
   /** Enforces the history limits. Removed for good: moving them to the trash would not save space. */
   pruneMatches(ids: string[]): void {
-    for (const id of ids) { const file = this.fileFor('matches', id); if (existsSync(file)) unlinkSync(file) }
-    if (ids.length) this.log(`history limit: removed ${ids.length} old matches`)
+    let removed = 0
+    for (const id of ids) {
+      const file = this.fileFor('matches', id)
+      if (!existsSync(file)) continue
+      // Checked here too: imported, kept and unfinished matches and old bot battles are never removed.
+      let parsed: ParseResult<MatchRecord>
+      try { parsed = parseMatch(JSON.parse(readFileSync(file, 'utf8'))) } catch { continue }
+      if (!parsed.ok || !prunable(parsed.value)) continue
+      unlinkSync(file); removed++
+    }
+    if (removed) this.log(`history limit: removed ${removed} old matches`)
   }
 
   /** Empties matches, and only matches, that were deleted more than 30 days ago. */
@@ -134,12 +144,8 @@ export class Storage {
     return settings
   }
 
-  leaderboard(): Leaderboard {
-    return this.readDoc('leaderboard.json', (raw) => leaderboardSchema.parse((raw as { bots: unknown }).bots), {})
-  }
-  saveLeaderboard(l: unknown): void {
-    this.writeJson(path.join(this.root, 'leaderboard.json'), { schemaVersion: SAVE_SCHEMA_VERSION, bots: leaderboardSchema.parse(l) })
-  }
+  // leaderboard.json held bot battle results until 0.4.0 removed bot battles. It is no longer
+  // read or written, so it stays exactly as the player left it.
 
   // ---------- unfinished match ----------
   private get unfinishedFile(): string { return path.join(this.root, 'unfinished.json') }

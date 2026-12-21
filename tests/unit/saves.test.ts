@@ -34,10 +34,19 @@ describe('version 1 saves', () => {
   it('old matches can still be replayed and exported', () => {
     for (const m of copy().s.list('matches')) { expect(positionsOf(m)).toHaveLength(m.moves.length + 1); expect(toPgn(m)).toContain('[White ') }
   })
-  it('settings and leaderboard carry over, with defaults for what is new', () => {
+  it('settings carry over, with defaults for what is new', () => {
     const { s } = copy()
-    expect(s.settings()).toMatchObject({ musicVolume: 10, boardTheme: 'emerald', playerName: 'You', tutorialDone: false, customBoard: { light: '#dfe9df' }, keepBattles: 200 })
-    expect(Object.keys(s.leaderboard()).length).toBeGreaterThan(0)
+    expect(s.settings()).toMatchObject({ musicVolume: 10, boardTheme: 'emerald', playerName: 'You', tutorialDone: false, customBoard: { light: '#dfe9df' } })
+    // The bot battle limit went with bot battles in 0.4.0.
+    expect(s.settings()).not.toHaveProperty('keepBattles')
+  })
+  it('the leaderboard from bot battles is left exactly as it was', () => {
+    const { dir, s } = copy()
+    const before = readFileSync(path.join(dir, 'leaderboard.json'), 'utf8')
+    s.list('bots'); s.list('coaches'); s.list('matches'); s.settings(); s.unfinished()
+    s.saveSettings(s.settings())
+    expect(readFileSync(path.join(dir, 'leaderboard.json'), 'utf8')).toBe(before)
+    expect(readdirSync(path.join(dir, 'quarantine'))).toEqual([])
   })
   it('one bad nested setting does not reset the others', () => {
     const { dir, s } = copy()
@@ -65,19 +74,20 @@ describe('unfinished match file', () => {
   })
 })
 
-const rec = (id: string, mode: MatchRecord['mode'], day: number, keep = false): MatchRecord =>
-  ({ ...copyMatch, id, mode, keep, date: `2026-01-${String(day).padStart(2, '0')}T00:00:00.000Z` })
+const rec = (id: string, mode: MatchRecord['mode'], day: number, keep = false, result: MatchRecord['result'] = '1-0'): MatchRecord =>
+  ({ ...copyMatch, id, mode, keep, result, date: `2026-01-${String(day).padStart(2, '0')}T00:00:00.000Z` })
 const copyMatch = copy().s.list('matches')[0]
 
 describe('history limits', () => {
-  it('remove only the oldest, never kept or imported matches', () => {
-    const all = [rec('a', 'play', 1), rec('b', 'play', 2), rec('c', 'play', 3, true), rec('d', 'play', 4), rec('e', 'battle', 1), rec('f', 'battle', 2), rec('g', 'import', 1)]
-    expect(expiredMatches(all, { keepMatches: 1, keepBattles: 1 })).toEqual(['b', 'a', 'e'])
-    expect(expiredMatches(all, { keepMatches: 0, keepBattles: 0 })).toEqual([])
+  it('remove only the oldest finished games, never kept, imported or unfinished matches or old bot battles', () => {
+    const all = [rec('a', 'play', 1), rec('b', 'play', 2), rec('c', 'play', 3, true), rec('d', 'play', 4), rec('e', 'battle', 1), rec('f', 'battle', 2), rec('g', 'import', 1), rec('h', 'play', 0, false, '*')]
+    expect(expiredMatches(all, { keepMatches: 1 })).toEqual(['b', 'a'])
+    expect(expiredMatches(all, { keepMatches: 0 })).toEqual([])
     const { dir, s } = copy()
     all.forEach((m) => s.save('matches', m))
-    s.pruneMatches(['a', 'e', 'missing'])
-    expect(readdirSync(path.join(dir, 'matches'))).toHaveLength(2 + 5)
+    // The main process checks again, whatever it is asked to remove.
+    s.pruneMatches(['a', 'c', 'e', 'g', 'h', 'missing'])
+    expect(readdirSync(path.join(dir, 'matches'))).toHaveLength(2 + 7)
     expect(readdirSync(path.join(dir, 'trash'))).toEqual([])
     expect(() => s.pruneMatches(['../settings'])).toThrow()
   })
@@ -94,7 +104,7 @@ describe('history limits', () => {
 describe('library search', () => {
   const builtin = (id: string) => DEFAULT_BOTS.some((b) => b.id === id)
   const bots = [...DEFAULT_BOTS, makeBot({ id: 'mine', name: 'Zoë', updatedAt: '2026-01-01' })]
-  const ids = (o: Partial<Parameters<typeof selectBots>[1]>) => selectBots(bots, { query: '', filter: 'all', sort: 'default', ...o }, builtin, { coward: { name: 'x', avatar: 'builtin:fox', wins: 3, losses: 0, draws: 0, activations: 0, tournamentsWon: 0 } }).map((b) => b.id)
+  const ids = (o: Partial<Parameters<typeof selectBots>[1]>) => selectBots(bots, { query: '', filter: 'all', sort: 'default', ...o }, builtin).map((b) => b.id)
   it('searches, filters and sorts bots', () => {
     expect(matchesText('ZOE', 'Zoë')).toBe(true)
     expect(ids({ query: 'zoe' })).toEqual(['mine'])
@@ -106,7 +116,6 @@ describe('library search', () => {
     expect(ids({ sort: 'weak' })[0]).toBe('classic-rookie')
     expect(ids({ filter: 'classic' })).toEqual(DEFAULT_BOTS.filter((b) => b.classic).map((b) => b.id))
     expect(ids({ sort: 'recent' })[0]).toBe('mine')
-    expect(ids({ sort: 'score' })[0]).toBe('coward')
     expect(ids({})).toEqual(bots.map((b) => b.id))
   })
   it('sorts coaches by strictness', () => {

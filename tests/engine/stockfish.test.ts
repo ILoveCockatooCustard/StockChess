@@ -38,13 +38,24 @@ describe.skipIf(!manager.list().some((e) => e.available))('real Stockfish 17.1',
   it('reports no move in a finished position', async () => {
     expect((await manager.search('white', { fen: '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1', depth: 3 }))!.best).toBeNull()
   })
-  it('plays a full game between two default bots', async () => {
-    const pick = (id: string) => ({ kind: 'bot' as const, bot: DEFAULT_BOTS.find((b) => b.id === id)! })
-    const m = new Match({ mode: 'battle', white: pick('sleeping-dragon'), black: pick('berserker'), time: null, abilities: true, undo: 'off', hints: false, maxThinkMs: 100, speed: 20, appVersion: 'test', maxPlies: 200 }, manager)
+  it('plays a long game against an ability bot, with abilities firing', async () => {
+    // The player's side plays random legal moves: 100 moves each at most.
+    const bot = { kind: 'bot' as const, bot: DEFAULT_BOTS.find((b) => b.id === 'sleeping-dragon')! }
+    const m = new Match({ white: bot, black: { kind: 'human', name: 'Tester', avatar: 'builtin:fox' }, time: null, abilities: true, undo: 'off', hints: false, maxThinkMs: 100, speed: 20, appVersion: 'test' }, manager)
+    let seed = 7
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     m.start()
     await new Promise<void>((resolve, reject) => {
-      m.onSignal((s) => { if (s.type === 'over') resolve() })
-      m.subscribe(() => { if (m.getView().status === 'error') reject(new Error(m.getView().error)) })
+      const t = setInterval(() => {
+        const v = m.getView()
+        if (v.status === 'error') { clearInterval(t); reject(new Error(v.error)) }
+        else if (v.status === 'over' || v.moves.length >= 200) { clearInterval(t); resolve() }
+        else if (v.turn === 'b') {
+          const moves = new Chess(v.fen).moves({ verbose: true })
+          const mv = moves[Math.floor(random() * moves.length)]
+          if (mv) m.playerMove(mv.from, mv.to, mv.promotion)
+        }
+      }, 20)
     })
     const v = m.getView()
     // Replay proves every move was legal.
@@ -52,5 +63,5 @@ describe.skipIf(!manager.list().some((e) => e.available))('real Stockfish 17.1',
     expect(replay.fen()).toBe(v.fen)
     if (v.moves.length > 31) expect(v.effective.w?.unrestricted).toBe(true)
     m.dispose()
-  })
+  }, 180_000)
 })

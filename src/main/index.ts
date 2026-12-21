@@ -119,13 +119,12 @@ function registerIpc(): void {
   handle('engine:stop', (role) => engines.stop(roleSchema.parse(role)))
 
   handle('library:load', (): Library => ({
-    bots: storage.list('bots'), coaches: storage.list('coaches'), matches: storage.list('matches'), settings, leaderboard: storage.leaderboard(), unfinished: storage.unfinished()
+    bots: storage.list('bots'), coaches: storage.list('coaches'), matches: storage.list('matches'), settings, unfinished: storage.unfinished()
   }))
   handle('library:save-bot', (b) => storage.save('bots', b))
   handle('library:save-coach', (c) => storage.save('coaches', c))
   handle('library:save-match', (m) => storage.save('matches', m))
   handle('library:remove', (c, id) => storage.remove(z.enum(['bots', 'coaches', 'matches']).parse(c), z.string().parse(id)))
-  handle('library:save-leaderboard', (l) => storage.saveLeaderboard(l))
   handle('library:prune-matches', (ids) => storage.pruneMatches(z.array(idSchema).max(100_000).parse(ids)))
   handle('library:save-unfinished', (u) => storage.saveUnfinished(u))
   handle('library:clear-unfinished', () => storage.clearUnfinished())

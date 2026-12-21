@@ -6,7 +6,7 @@
 | `npm run test:e2e` | Drives the built app with mouse and keyboard. Screenshots go to `test-results/shots` |
 | `npm run smoke -- <StockChess.exe>` | Plays, saves, restarts and resumes in a packaged build |
 | `node scripts/update-test.mjs` | Builds two versions and upgrades between them through a local server, including refused and interrupted updates. About 15 minutes |
-| `npm run soak -- 30` | Runs a tournament at full speed for 30 minutes and records memory |
+| `npm run soak -- 30` | Plays, reviews and calculates in the real app for 30 minutes and records memory |
 | `npm run calibrate -- 300` | Measures ratings by playing bots against each other. See [ELO.md](ELO.md) |
 
 ## What the audits cover
@@ -17,6 +17,7 @@
 | Do overlapping abilities stay correct? | `tests/unit/overlap.test.ts` | 150 random bots with up to 40 abilities and 60,000 random steps. Limits, stacking, expiry and saved state are checked throughout |
 | Does every bot setting change something? | `tests/unit/bot-settings.test.ts` | One test per setting, trigger and action. The suite fails when a setting has no test |
 | Do old saves still load? | `tests/unit/saves.test.ts`, `tests/unit/classic.test.ts` | Uses files written by the first 0.1.0 build (`saves-v1`) and by the released 0.1.0 (`saves-v2`): bots, settings and an unfinished match |
+| Do old bot battles survive their removal? | `tests/unit/saves.test.ts`, `tests/e2e/old-saves.spec.ts` | The history limit never removes them, even when asked to. In the real app, three battles saved by 0.1.0 with a limit of one stay on disk, are listed and can be analysed, and the leaderboard file is unchanged |
 | Do classic bots keep their strength? | `tests/unit/classic.test.ts`, end-to-end tests | A classic bot with abilities forced in still sends the same Elo after checks, captures, undo and resume. In the real app, Knight stays at 1600 through a check |
 | Are review classes right? | `tests/unit/review-classes.test.ts`, `tests/engine/review.test.ts`, end-to-end tests | Every class rule and its exceptions, sacrifice and recapture detection, the legality of every book line, and save format 3. With the real Stockfish, Légal's trap and Morphy's Opera Game get Book openings, Brilliant queen sacrifices and no errors for the winner, and the review time is compared with 0.2.0's. In the real app, a badge appears on the board |
 | Does the move calculator work? | `tests/unit/position.test.ts`, `tests/engine/calculator.test.ts`, end-to-end tests | FEN reading and writing, castling and en passant kept only when possible, every legality rule, checkmate and stalemate, editing, lines from White's view and numbered. With the real Stockfish: mates in one for both sides, distinct lines, the same answer in a new process with other settings, and the time of each depth. In the real app: a position placed square by square and by dragging, a mate found, an impossible and a finished position explained, moves played and taken back, and Calculate from here in a review |

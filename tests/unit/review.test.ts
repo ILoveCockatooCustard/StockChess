@@ -1,35 +1,8 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_BOTS } from '@shared/defaults'
 import type { SearchRequest } from '@shared/engine-types'
 import { matchSchema } from '@shared/schema'
 import { REVIEW_SEARCH, analyseGame, fromPgn, positionsOf, toPgn } from '../../src/renderer/game/review'
-import { recordResult, roundRobin, standings } from '../../src/renderer/game/tournament'
-
-describe('tournaments', () => {
-  it('every pair meets once per cycle with balanced colours', () => {
-    for (const n of [3, 4, 5, 6, 7]) {
-      const ids = Array.from({ length: n }, (_, i) => `b${i}`)
-      const one = roundRobin(ids, 1)
-      expect(one).toHaveLength((n * (n - 1)) / 2)
-      expect(new Set(one.map((p) => [p.white, p.black].sort().join())).size).toBe(one.length)
-      const two = roundRobin(ids, 2)
-      for (const id of ids) expect(two.filter((p) => p.white === id)).toHaveLength(n - 1)
-    }
-  })
-  it('scores wins, draws and losses', () => {
-    const t = standings(['a', 'b', 'c'], [{ white: 'a', black: 'b', winner: 'w' }, { white: 'b', black: 'c', winner: null }, { white: 'c', black: 'a', winner: 'b' }])
-    expect(t.map((s) => [s.id, s.points])).toEqual([['a', 2], ['b', 0.5], ['c', 0.5]])
-  })
-  it('accumulates the leaderboard without mutating it', () => {
-    const [a, b] = DEFAULT_BOTS
-    const one = recordResult({}, a, b, 'w', { w: 3, b: 1 })
-    const two = recordResult(one, b, a, null, { w: 0, b: 2 })
-    expect(one[a.id]).toMatchObject({ wins: 1, draws: 0, activations: 3 })
-    expect(two[a.id]).toMatchObject({ wins: 1, draws: 1, activations: 5 })
-    expect(two[b.id]).toMatchObject({ losses: 1, draws: 1, activations: 1 })
-  })
-})
 
 describe('PGN and review', () => {
   const PGN = '[Event "X"]\n[White "Ann \\"A\\""]\n[Black "Bob"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1\n'

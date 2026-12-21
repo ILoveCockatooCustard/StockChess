@@ -52,7 +52,7 @@ export function SettingsScreen({ tab: first }: { tab?: 'Updates' }) {
         {tab === 'Engine' && <>
           <Field label="Engine"><Select label="Engine version" value={engine?.id ?? ''} onChange={(engineId) => set({ engineId })} options={(info?.engines ?? []).map((e) => [e.id, `${e.name} ${e.version}${e.available ? '' : ' (not installed)'}`] as const)} /></Field>
           <Field label="CPU threads" hint={`This computer has ${info?.cpuThreads ?? '?'}`}><Slider label="CPU threads" min={1} max={Math.max(1, info?.cpuThreads ?? 1)} value={Math.min(s.engineThreads, info?.cpuThreads ?? 1)} onChange={(engineThreads) => set({ engineThreads })} /></Field>
-          <Field label="Memory" hint="Per engine; a match uses two, a bot battle three"><Select label="Engine memory" value={String(s.engineHashMb)} onChange={(v) => set({ engineHashMb: Number(v) })} options={[16, 32, 64, 128, 256, 512, 1024, 2048, 4096].filter((m) => m <= (info?.memoryMb ?? 4096) / 8 || m === s.engineHashMb || m === 16).map((m) => [String(m), `${m} MB`] as const)} /></Field>
+          <Field label="Memory" hint="Per engine; a match uses two"><Select label="Engine memory" value={String(s.engineHashMb)} onChange={(v) => set({ engineHashMb: Number(v) })} options={[16, 32, 64, 128, 256, 512, 1024, 2048, 4096].filter((m) => m <= (info?.memoryMb ?? 4096) / 8 || m === s.engineHashMb || m === 16).map((m) => [String(m), `${m} MB`] as const)} /></Field>
           <Field label="Maximum thinking time" hint="Caps every bot"><Slider label="Maximum thinking time" min={500} max={30000} step={500} value={s.maxThinkMs} format={(v) => `${v / 1000} s`} onChange={(maxThinkMs) => set({ maxThinkMs })} /></Field>
         </>}
         {tab === 'Updates' && <Updates noRepo={!!noRepo} link={link} />}
@@ -116,7 +116,7 @@ function Profile() {
 const LIMITS = [50, 100, 200, 500, 1000, 5000, 0]
 function StorageTab() {
   const { settings: s, updateSettings, matches, ask, enforceHistory } = useStore()
-  const change = (p: Partial<Pick<Settings, 'keepMatches' | 'keepBattles'>>) => {
+  const change = (p: Partial<Pick<Settings, 'keepMatches'>>) => {
     const apply = () => { updateSettings(p); enforceHistory() }
     const old = expiredMatches(matches, { ...s, ...p }).length
     if (old) ask({ title: `Remove ${plural(old, 'old match', 'old matches')}?`, text: 'The oldest matches over the new limit will be deleted for good. Kept and imported matches stay.', yes: 'Remove', danger: true, run: apply })
@@ -127,8 +127,7 @@ function StorageTab() {
   return (
     <>
       <Field label="Keep your matches" hint={`${count('play')} saved now`}><Select label="Match limit" value={String(s.keepMatches)} onChange={(v) => change({ keepMatches: Number(v) })} options={options(s.keepMatches)} /></Field>
-      <Field label="Keep bot battles" hint={`${count('battle')} saved now`}><Select label="Battle limit" value={String(s.keepBattles)} onChange={(v) => change({ keepBattles: Number(v) })} options={options(s.keepBattles)} /></Field>
-      <p className="notice">When a limit is reached, the oldest matches are deleted for good. Imported matches and matches marked Keep are never removed, and neither are bots, coaches or the leaderboard.</p>
+      <p className="notice">When the limit is reached, the oldest matches are deleted for good. Imported matches, matches marked Keep{count('battle') ? ' and bot battles from older versions' : ''} are never removed, and neither are bots or coaches.</p>
       <Button onClick={() => void api.app.openDataFolder()}>Open save folder</Button>
     </>
   )

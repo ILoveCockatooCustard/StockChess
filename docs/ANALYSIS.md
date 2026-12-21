@@ -59,8 +59,8 @@ For a player: the average of the mean and the harmonic mean of their moves, so a
 This is an estimate. It will differ from other sites, which use other depths and formulas. In lopsided
 positions most moves keep nearly all of the win%, so the losing side can still have high accuracy.
 
-During a match the same classes drive abilities and coaches, with about 0.3 seconds per position
-(less in bot battles). The later review can therefore disagree with a live judgement.
+During a match the same classes drive abilities and coaches, with about 0.3 seconds per position.
+The later review can therefore disagree with a live judgement.
 
 Unrestricted bots appear as MAX at the top of the Elo graph (3190). That is the end of the rated scale,
 not a measurement.

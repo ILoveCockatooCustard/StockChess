@@ -20,7 +20,7 @@ const api: StockChessApi = {
   engine: { search: call('engine:search'), stop: (role) => void ipcRenderer.invoke('engine:stop', role), warmUp: call('engine:warm-up') },
   library: {
     load: call('library:load'), saveBot: call('library:save-bot'), saveCoach: call('library:save-coach'), saveMatch: call('library:save-match'),
-    remove: call('library:remove'), saveSettings: call('library:save-settings'), saveLeaderboard: call('library:save-leaderboard'),
+    remove: call('library:remove'), saveSettings: call('library:save-settings'),
     pruneMatches: call('library:prune-matches'), saveUnfinished: call('library:save-unfinished'), clearUnfinished: call('library:clear-unfinished'),
     exportJson: call('library:export-json'), importJson: call('library:import-json'),
     exportPgn: call('library:export-pgn'), importPgn: call('library:import-pgn'), pickImage: call('library:pick-image'),

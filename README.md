@@ -19,7 +19,6 @@
 - **Ability opponents that change during the match.** Check Evil Rozman and he loses 200 Elo. Take his queen and he gains 800 for five turns.
 - **Build your own bots**: classic ones with a fixed rating, or ability bots with no-code rules. Choose personality, openings, style, mistakes, dialogue and a voice. Try every ability in the built-in tester.
 - **Coaches** from encouraging to evil, whose advice is always based on real evaluations.
-- **Bot battles**, tournaments and a leaderboard.
 - **Autosave.** Close the game at any time and continue later.
 - **Make it yours** with custom boards, pieces, music, name and avatar.
 - **Analysis** with accuracy, graphs and replay. Every move is graded brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss or blunder, with an icon on the board. [How it works](docs/ANALYSIS.md).
@@ -62,7 +61,7 @@ npm run dev
 | `npm run package:win` | Create the installer and portable version in `release/` |
 | `npm run calibrate` | Measure bot strength by playing matches |
 | `npm run smoke -- <StockChess.exe>` | Play, save and resume in a packaged build |
-| `npm run soak -- 30` | Run a tournament for 30 minutes and watch memory use |
+| `npm run soak -- 30` | Play, review and calculate for 30 minutes and watch memory use |
 | `npm run engine:source` | Build the source archive for the bundled Stockfish |
 
 Press F3 in the game for the debug overlay. [docs/TESTING.md](docs/TESTING.md) explains what is tested and how.

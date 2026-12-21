@@ -38,7 +38,7 @@ export const until = async (f: () => boolean, ms = 4000): Promise<void> => {
 }
 
 export const matchConfig = (o: Partial<MatchConfig> = {}): MatchConfig =>
-  ({ mode: 'play', white: human, black: { kind: 'bot', bot: makeBot() }, time: null, abilities: true, undo: 'unlimited', hints: true, maxThinkMs: 1000, speed: 100, appVersion: 'test', ...o })
+  ({ white: human, black: { kind: 'bot', bot: makeBot() }, time: null, abilities: true, undo: 'unlimited', hints: true, maxThinkMs: 1000, speed: 100, appVersion: 'test', ...o })
 
 /** Plays a whole line, answering for the bot. */
 export async function playLine(m: Match, e: FakeEngine, moves: string[]): Promise<void> {

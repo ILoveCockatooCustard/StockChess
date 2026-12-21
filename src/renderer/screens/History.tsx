@@ -12,11 +12,13 @@ export function HistoryList() {
   const [filter, setFilter] = useState<Filter>('all')
   const [limit, setLimit] = useState(50)
   const shown = matches.filter((m) => filter === 'all' || m.mode === filter)
+  // Bot battles were removed in 0.4.0. Older ones stay, and keep their own filter.
+  const battles = matches.some((m) => m.mode === 'battle')
   if (!matches.length) return <p className="notice">No games yet. Finished matches are saved here automatically.</p>
   return (
     <div className="history">
-      <Choice label="Filter" value={filter} onChange={setFilter} options={[['all', 'All'], ['play', 'Your matches'], ['battle', 'Bot battles'], ['import', 'Imported']]} />
-      <small>{settings.keepMatches ? `Keeps your latest ${settings.keepMatches} matches` : 'Keeps all your matches'} and {settings.keepBattles ? `${settings.keepBattles} bot battles` : 'all bot battles'}. Press Keep to protect one. Change the limits in Settings, Storage.</small>
+      <Choice label="Filter" value={filter} onChange={setFilter} options={[['all', 'All'], ['play', 'Your matches'], ...(battles ? [['battle', 'Bot battles'] as const] : []), ['import', 'Imported']]} />
+      <small>{settings.keepMatches ? `Keeps your latest ${settings.keepMatches} matches` : 'Keeps all your matches'}. Press Keep to protect one. Imported games{battles ? ' and bot battles from older versions' : ''} are always kept. Change the limit in Settings, Storage.</small>
       <div className="history-rows">
         {shown.slice(0, limit).map((m) => (
           <article key={m.id} className="history-row" data-testid="history-row">

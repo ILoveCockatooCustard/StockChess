@@ -1,5 +1,5 @@
 // Match controller: rules, clocks, engine turns, abilities, coach and undo.
-// UI-free, so human games, bot battles and tests all run the same code.
+// UI-free, so the game screen and tests run the same code.
 //
 // Stale-response safety: `gen` changes whenever the current line of play is
 // abandoned (undo, resign, restart, pause, dispose). Every await is followed by a
@@ -21,7 +21,6 @@ export type SideConfig = { kind: 'human'; name: string; avatar: string } | { kin
 export interface TimeControl { baseMs: number; incMs: number; label: string }
 
 export interface MatchConfig {
-  mode: 'play' | 'battle'
   white: SideConfig
   black: SideConfig
   time: TimeControl | null
@@ -30,11 +29,9 @@ export interface MatchConfig {
   undo: 'off' | 'limited' | 'unlimited'
   hints: boolean
   maxThinkMs: number
-  /** Bot battles: think-time multiplier and pause between moves. */
+  /** Divides bots' thinking time and the pause before their moves. Tests use it to play quickly. */
   speed?: number
   appVersion: string
-  /** Battles are adjudicated as a draw after this many half-moves. */
-  maxPlies?: number
   startFen?: string
 }
 
@@ -307,7 +304,6 @@ export class Match {
     else if (c.isInsufficientMaterial()) this.finish(null, 'Insufficient material')
     else if (c.isThreefoldRepetition()) this.finish(null, 'Threefold repetition')
     else if (c.isDrawByFiftyMoves()) this.finish(null, 'Fifty-move rule')
-    else if (this.config.maxPlies && this.moves.length >= this.config.maxPlies) this.finish(null, 'Move limit (adjudicated)')
     else return false
     return true
   }
@@ -349,7 +345,7 @@ export class Match {
       })
       // Simulated ratings use a fixed search depth, so there thinking time sets the pace only.
       const paced = !eff.unrestricted && eff.elo < NATIVE_ELO_MIN && chosen?.source !== 'book' ? movetime : 0
-      const minDelay = Math.max((this.config.mode === 'play' ? 450 : 350) / speed, paced)
+      const minDelay = Math.max(450 / speed, paced)
       const wait = minDelay - (this.now() - started)
       if (wait > 15 && (this.remaining(c) ?? Infinity) > 5000) await new Promise((r) => setTimeout(r, wait))
       if (gen !== this.gen || this.status !== 'playing') return
@@ -390,8 +386,7 @@ export class Match {
     else if (chess.isGameOver()) p = Promise.resolve({ eval: { cp: 0 }, pv: [] })
     else {
       const white = chess.turn() === 'w'
-      const movetime = this.config.mode === 'battle' ? Math.max(30, 120 / (this.config.speed ?? 1)) : 300
-      p = this.engine.search('analysis', { fen, movetime }).then(
+      p = this.engine.search('analysis', { fen, movetime: 300 }).then(
         (r) => (r ? toPosition(r, white) : null),
         () => null // Evaluation is optional; the game continues without it.
       )
@@ -626,7 +621,6 @@ export class Match {
     this.nextTurn()
   }
 
-  setSpeed(speed: number): void { this.config.speed = speed }
 
   private finish(winner: Color | null, reason: string): void {
     if (this.status === 'over') return
@@ -703,7 +697,7 @@ export class Match {
     }
     return {
       schemaVersion: SAVE_SCHEMA_VERSION, createdWith: this.config.appVersion, id: newId('match'), date: new Date().toISOString(),
-      mode: this.config.mode, white: info('w'), black: info('b'), result: this.result?.result ?? '*', reason: this.result?.reason ?? 'Unfinished',
+      mode: 'play', white: info('w'), black: info('b'), result: this.result?.result ?? '*', reason: this.result?.reason ?? 'Unfinished',
       timeControl: this.config.time?.label ?? '-', ...(this.config.startFen ? { startFen: this.config.startFen } : {}),
       moves: this.moves.map((m) => ({ san: m.san, uci: m.uci, whiteElo: m.whiteElo, blackElo: m.blackElo })),
       activations: this.activations, keep: false
@@ -716,7 +710,7 @@ export function unfinishedConfig(u: Unfinished, maxThinkMs: number): MatchConfig
   const player: SideConfig = { kind: 'human', ...u.player }
   const bot: SideConfig = { kind: 'bot', bot: u.bot }
   return {
-    mode: 'play', white: u.human === 'w' ? player : bot, black: u.human === 'w' ? bot : player, time: u.time, coach: u.coach, abilities: u.abilitiesOn,
+    white: u.human === 'w' ? player : bot, black: u.human === 'w' ? bot : player, time: u.time, coach: u.coach, abilities: u.abilitiesOn,
     undo: u.undo, hints: u.hintsOn, maxThinkMs, appVersion: u.createdWith, ...(u.startFen ? { startFen: u.startFen } : {})
   }
 }

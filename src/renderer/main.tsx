@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import './styles.css'
 import { audio } from './game/audio'
 import { AnalysisScreen } from './screens/Analysis'
-import { BattleScreen } from './screens/Battle'
 import { BotEditor, BotsScreen } from './screens/Bots'
 import { CalculatorScreen } from './screens/Calculator'
 import { CoachEditor, CoachesScreen } from './screens/Coaches'
@@ -29,7 +28,6 @@ function View({ screen }: { screen: Screen }) {
     case 'bot-editor': return <BotEditor key={screen.bot.id} initial={screen.bot} tab={screen.tab} />
     case 'coaches': return <CoachesScreen />
     case 'coach-editor': return <CoachEditor key={screen.coach.id} initial={screen.coach} />
-    case 'battle': return <BattleScreen />
     case 'analysis': return <AnalysisScreen matchId={screen.matchId} />
     case 'calculator': return <CalculatorScreen fen={screen.fen} back={screen.back} />
     case 'history': return <HistoryScreen />
@@ -66,13 +64,13 @@ function App() {
   )
 }
 
-/** In-game notice of a new version. Hidden in matches and bot battles, so play is never interrupted. */
+/** In-game notice of a new version. Hidden in matches, so play is never interrupted. */
 function UpdateBanner() {
   const { update: u, screen, settings, go } = useStore()
   const [closed, setClosed] = useState('')
   const version = u.status === 'available' || u.status === 'downloaded' || u.status === 'downloading' ? u.version : ''
   if (!version || closed === version || version === settings.skippedVersion) return null
-  if (['game', 'battle', 'loading', 'tutorial', 'settings'].includes(screen.name)) return null
+  if (['game', 'loading', 'tutorial', 'settings'].includes(screen.name)) return null
   const text = u.status === 'downloading' ? `Downloading StockChess ${version}: ${u.percent}%` : u.status === 'downloaded' ? `StockChess ${version} is ready to ${u.portable ? 'use' : 'install'}` : `StockChess ${version} is available`
   return (
     <aside className="update-banner" data-testid="update-banner" role="status">

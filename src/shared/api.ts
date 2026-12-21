@@ -1,6 +1,6 @@
 // The complete contract between the sandboxed renderer and the main process.
 import type { EngineApi, EngineInfo, EngineStat } from './engine-types'
-import type { Bot, Coach, Leaderboard, MatchRecord, Settings, Unfinished } from './schema'
+import type { Bot, Coach, MatchRecord, Settings, Unfinished } from './schema'
 
 export interface AppInfo {
   version: string
@@ -16,7 +16,7 @@ export interface AppInfo {
   dataPath: string
 }
 
-export interface Library { bots: Bot[]; coaches: Coach[]; matches: MatchRecord[]; settings: Settings; leaderboard: Leaderboard; unfinished: Unfinished | null }
+export interface Library { bots: Bot[]; coaches: Coach[]; matches: MatchRecord[]; settings: Settings; unfinished: Unfinished | null }
 
 export interface DebugInfo {
   /** StockChess itself without the engines, as a share of the whole computer. */
@@ -67,7 +67,6 @@ export interface StockChessApi {
     saveUnfinished(u: Unfinished): Promise<void>
     clearUnfinished(): Promise<void>
     saveSettings(s: Settings): Promise<Settings>
-    saveLeaderboard(l: Leaderboard): Promise<void>
     /** Resolves to false when the player cancels the dialog. */
     exportJson(type: 'bot' | 'coach', item: Bot | Coach): Promise<boolean>
     importJson(): Promise<Imported | null>

@@ -236,9 +236,8 @@ export const settingsSchema = z.object({
   tutorialDone: z.boolean().default(false),
   /** Bot ids starred on the opponent screen. Ids of deleted bots are ignored. */
   favouriteBots: z.array(idSchema).max(1000).default([]),
-  /** Match history limits. 0 = unlimited. Imported and kept matches never count. */
+  /** Match history limit. 0 = unlimited. Imported and kept matches and old bot battles never count. */
   keepMatches: z.number().int().min(0).max(100_000).default(1000),
-  keepBattles: z.number().int().min(0).max(100_000).default(200),
   resolution: z.enum(RESOLUTIONS).default('1280x720'),
   fullscreen: z.boolean().default(false),
   fpsLimit: z.union([z.literal(30), z.literal(60), z.literal(120), z.literal(0)]).default(60),
@@ -297,6 +296,7 @@ export const matchSchema = z.object({
   createdWith: text(40),
   id: idSchema,
   date: text(40),
+  /** 'battle': a bot battle, from before 0.4.0 removed them. Still shown and analysed. */
   mode: z.enum(['play', 'battle', 'import']),
   white: z.object({ name: text(80), avatar: avatarSchema, kind: z.enum(['human', 'bot']), startElo: z.number().optional(), endElo: z.number().optional() }),
   black: z.object({ name: text(80), avatar: avatarSchema, kind: z.enum(['human', 'bot']), startElo: z.number().optional(), endElo: z.number().optional() }),
@@ -357,15 +357,6 @@ export const unfinishedSchema = z.object({
   drawReadyPly: num
 })
 export type Unfinished = z.infer<typeof unfinishedSchema>
-
-export const botStatsSchema = z.object({
-  name: text(40), avatar: avatarSchema,
-  wins: z.number().int(), losses: z.number().int(), draws: z.number().int(),
-  activations: z.number().int(), tournamentsWon: z.number().int().default(0)
-})
-export type BotStats = z.infer<typeof botStatsSchema>
-export const leaderboardSchema = z.record(idSchema, botStatsSchema)
-export type Leaderboard = z.infer<typeof leaderboardSchema>
 
 export const newId = (prefix: string): string =>
   `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`

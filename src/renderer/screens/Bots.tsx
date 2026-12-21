@@ -15,10 +15,10 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(ms < 1000 ? 2 : 1)} s`
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 export function BotsScreen() {
-  const { savedBots, go, info, saveBot, remove, ask, toast, importFile, leaderboard } = useStore()
+  const { savedBots, go, info, saveBot, remove, ask, toast, importFile } = useStore()
   const [view, setView] = useState({ query: '', filter: 'all' as BotFilter, sort: 'default' as BotSort })
   const all = allBots(savedBots)
-  const bots = selectBots(all, view, isBuiltin, leaderboard)
+  const bots = selectBots(all, view, isBuiltin)
   const version = info?.version ?? 'unknown'
   const duplicate = async (b: Bot) => { if (await saveBot({ ...b, id: newId('bot'), name: `${b.name} copy`.slice(0, 40), createdWith: version })) toast(`${b.name} duplicated.`) }
   const exportBot = async (b: Bot) => { try { if (await api.library.exportJson('bot', b)) toast(`${b.name} exported.`) } catch (e) { toast(errorText(e), 'error') } }

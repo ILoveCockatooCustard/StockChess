@@ -163,11 +163,13 @@ describe('match', () => {
     } finally { globalThis.setInterval = set }
   })
 
-  it('bot battles run to completion unattended', async () => {
-    const e = new FakeEngine(); e.auto = true
-    const m = start(e, { mode: 'battle', white: { kind: 'bot', bot: bot({ id: 'a' }) }, maxPlies: 30 })
-    await until(() => m.getView().status === 'over', 20_000)
-    expect(m.getView().result).not.toBeNull()
-    expect(m.getView().error).toBeUndefined()
+  it('records every match as a game of the player’s own', async () => {
+    const e = new FakeEngine(); const m = start(e)
+    m.playerMove('e2', 'e4')
+    await until(() => e.pending.length === 1)
+    e.answer('e7e5')
+    await until(() => m.getView().moves.length === 2)
+    m.resign()
+    expect(matchSchema.parse(m.record()).mode).toBe('play')
   })
 })

@@ -55,7 +55,6 @@ export function MenuScreen() {
     ['Bot Creator', { name: 'bots' }, 'Build a rival'],
     ['My Bots', { name: 'bots' }, `${savedBots.length} saved`],
     ['Coaches', { name: 'coaches' }, 'Train with a mentor'],
-    ['Bot vs Bot', { name: 'battle' }, 'Duels and tournaments'],
     ['Analysis', { name: 'analysis' }, 'Review with Stockfish'],
     ['Move Calculator', { name: 'calculator' }, 'Find the best move'],
     ['Match History', { name: 'history' }, 'Every finished game'],

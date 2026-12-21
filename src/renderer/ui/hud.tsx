@@ -1,4 +1,4 @@
-// In-match interface parts shared by the game and bot battle screens.
+// In-match interface parts, shared by the game, review and calculator screens.
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { Color, PieceSymbol } from 'chess.js'
 import { formatEval, winPercent } from '@shared/analysis'

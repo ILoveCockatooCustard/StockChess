@@ -57,7 +57,7 @@ export function PlayScreen() {
     go({
       name: 'game', key: Date.now(), evalBar: s.evalBar,
       config: {
-        mode: 'play', white: color === 'w' ? human : foe, black: color === 'w' ? foe : human, time: TIMES.find((t) => t.label === s.time) ?? null,
+        white: color === 'w' ? human : foe, black: color === 'w' ? foe : human, time: TIMES.find((t) => t.label === s.time) ?? null,
         coach: coaches.find((c) => c.id === s.coachId) ?? null, abilities: s.abilities && !bot.classic, undo: s.undo, hints: s.hints, maxThinkMs: settings.maxThinkMs, appVersion: info?.version ?? 'unknown'
       }
     })
